@@ -299,11 +299,31 @@ exec {python} -m fileconverter.ui.picker "$@"
 # they list the top-level presets and offer one entry that opens the picker —
 # which does group by family. Thunar and PCManFM already work this way.
 MORE_PRESETS_LABEL = "More presets..."
+COMPRESS_LABEL = "Compress (custom)..."
+
+# Compressing is the one thing you cannot express as a preset click, because
+# the interesting input is a number the user has in mind ("it has to fit in
+# 25 MB"). It gets its own entry everywhere rather than living behind the
+# picker, which offers presets and has nowhere to put a size.
+_COMPRESSIBLE_HINT = "Compress/Light"
 
 
 def _flat_menu_presets(settings) -> list:
     """The presets a non-nesting menu lists on its own."""
     return [p for p in settings.presets if not p.folder_path]
+
+
+def _compressible_extensions(settings) -> list[str]:
+    """Extensions the compression dialog can do something with.
+
+    Taken from the shipped Compress presets rather than hardcoded, so a user
+    who edits them changes the menu entry too — and so the entry never appears
+    on a file the dialog would have to refuse.
+    """
+    for preset in settings.presets:
+        if preset.name == _COMPRESSIBLE_HINT:
+            return sorted({e.lower().lstrip(".") for e in preset.input_types})
+    return []
 
 
 def _all_menu_extensions(settings) -> list[str]:
@@ -352,6 +372,18 @@ Selection=Any
 Extensions={';'.join(_all_menu_extensions(settings))};
 """)
     count += 1
+
+    compress_exts = _compressible_extensions(settings)
+    if compress_exts:
+        (nemo_dir / "fileconverter-zy-compress.nemo_action").write_text(
+            f"""[Nemo Action]
+Name=File Converter: {COMPRESS_LABEL}
+Comment=Compress to a chosen size or quality
+Exec="{fc}" --compress %F
+Selection=Any
+Extensions={';'.join(compress_exts)};
+""")
+        count += 1
 
     _print(f"  [OK] Created {count} Nemo actions", "green")
     return True
@@ -458,7 +490,8 @@ def _install_dolphin_service_menu() -> bool:
         # top-level ones and sends the rest to the picker.
         listed = [p for p in presets if not p.folder_path]
 
-        actions = ";".join(f"action{i}" for i in range(len(listed) + 1))
+        n_extras = 2 if exts & set(_compressible_extensions(settings)) else 1
+        actions = ";".join(f"action{i}" for i in range(len(listed) + n_extras))
         lines = [
             "[Desktop Entry]",
             "Type=Service",
@@ -475,12 +508,16 @@ def _install_dolphin_service_menu() -> bool:
                 f'Exec="{fc}" --conversion-preset "{preset.name}" %F',
                 "",
             ]
-        lines += [
-            f"[Desktop Action action{len(listed)}]",
-            f"Name={MORE_PRESETS_LABEL}",
-            f"Exec={picker_cmd} %F",
-            "",
-        ]
+        extras = [(MORE_PRESETS_LABEL, f"{picker_cmd} %F")]
+        if exts & set(_compressible_extensions(settings)):
+            extras.append((COMPRESS_LABEL, f'"{fc}" --compress %F'))
+        for i, (name, command) in enumerate(extras, start=len(listed)):
+            lines += [
+                f"[Desktop Action action{i}]",
+                f"Name={name}",
+                f"Exec={command}",
+                "",
+            ]
 
         desktop_file = service_dir / f"fileconverter-group{idx}.desktop"
         desktop_file.write_text("\n".join(lines))

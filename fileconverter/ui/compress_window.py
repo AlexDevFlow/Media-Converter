@@ -1,0 +1,226 @@
+"""GTK 4 compression dialog — feature parity with compress_window_tk.py.
+
+The menu's Compress family answers "make this smaller" in one click. This
+answers "make this fit in 25 MB", or "make this smaller but keep it 1080p".
+It builds a one-off preset and hands it to a fresh `fileconverter
+--preset-json`, so the conversion gets the ordinary progress window and this
+dialog can close.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk  # noqa: E402
+
+from fileconverter.compress import (  # noqa: E402
+    LEVELS, build_preset, find_fileconverter, plan_for_target_size, probe_files,
+)
+from fileconverter.i18n import _  # noqa: E402
+
+
+class CompressWindow(Gtk.ApplicationWindow):
+    def __init__(self, app, files: list[dict]):
+        super().__init__(application=app)
+        self.files = files
+
+        # Same lazy-label reason as the tkinter dialog: a _() evaluated at
+        # import time resolves before i18n.init() has run.
+        self._heights = [(_("Original"), 0), ("1080p", 1080), ("720p", 720),
+                         ("480p", 480), ("360p", 360)]
+        self._audio_rates = [(_("Default"), None), ("160 kbps", 160),
+                             ("128 kbps", 128), ("96 kbps", 96), ("64 kbps", 64)]
+        self._levels = [(_("Light"), "light"), (_("Balanced"), "balanced"),
+                        (_("Strong"), "strong")]
+
+        self.set_title(_("File Converter — Compress"))
+        self.set_default_size(440, 400)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_margin_top(12)
+        box.set_margin_bottom(12)
+        box.set_margin_start(12)
+        box.set_margin_end(12)
+        self.set_child(box)
+
+        total = sum(f["size_mb"] for f in files)
+        n = len(files)
+        header = (_("{count} file, {size:.1f} MB") if n == 1
+                  else _("{count} files, {size:.1f} MB total"))
+        head = Gtk.Label(label=header.format(count=n, size=total), xalign=0)
+        head.add_css_class("dim-label")
+        box.append(head)
+
+        self.by_quality = Gtk.CheckButton(label=_("By quality"), active=True)
+        self.by_size = Gtk.CheckButton(label=_("To a target size"))
+        self.by_size.set_group(self.by_quality)
+        self.by_quality.connect("toggled", lambda *_a: self._refresh())
+        box.append(self.by_quality)
+
+        self.level_combo = Gtk.DropDown.new_from_strings(
+            [label for label, _v in self._levels])
+        self.level_combo.set_selected(1)
+        self.level_combo.set_margin_start(24)
+        self.level_combo.set_halign(Gtk.Align.START)
+        self.level_combo.connect("notify::selected", lambda *_a: self._refresh())
+        box.append(self.level_combo)
+
+        box.append(self.by_size)
+        size_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        size_row.set_margin_start(24)
+        self.size_spin = Gtk.SpinButton.new_with_range(1, 100000, 1)
+        self.size_spin.set_value(25)
+        self.size_spin.connect("value-changed", lambda *_a: self._refresh())
+        size_row.append(self.size_spin)
+        # Per file, not for the batch: a shared budget would make each output's
+        # size depend on which other files happened to be selected.
+        size_row.append(Gtk.Label(label=_("MB per file")))
+        box.append(size_row)
+
+        box.append(Gtk.Separator())
+
+        self.height_combo = self._labelled(
+            box, _("Resolution:"), [l for l, _v in self._heights])
+        self.audio_combo = self._labelled(
+            box, _("Audio:"), [l for l, _v in self._audio_rates])
+
+        self.estimate = Gtk.Label(label="", xalign=0, wrap=True)
+        self.estimate.set_margin_top(8)
+        box.append(self.estimate)
+
+        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        buttons.set_halign(Gtk.Align.END)
+        buttons.set_margin_top(8)
+        cancel = Gtk.Button(label=_("Cancel"))
+        cancel.connect("clicked", lambda *_a: self.close())
+        buttons.append(cancel)
+        self.go = Gtk.Button(label=_("Compress"))
+        self.go.add_css_class("suggested-action")
+        self.go.connect("clicked", self._on_go)
+        buttons.append(self.go)
+        box.append(buttons)
+
+        self._refresh()
+
+    def _labelled(self, box, text: str, values: list[str]) -> Gtk.DropDown:
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        label = Gtk.Label(label=text, xalign=0)
+        label.set_size_request(110, -1)
+        row.append(label)
+        combo = Gtk.DropDown.new_from_strings(values)
+        combo.connect("notify::selected", lambda *_a: self._refresh())
+        row.append(combo)
+        box.append(row)
+        return combo
+
+    # ── State ──
+
+    def _level(self) -> str:
+        return self._levels[self.level_combo.get_selected()][1]
+
+    def _max_height(self) -> int:
+        return self._heights[self.height_combo.get_selected()][1]
+
+    def _audio_kbps(self):
+        return self._audio_rates[self.audio_combo.get_selected()][1]
+
+    def _target_mb(self):
+        return self.size_spin.get_value() if self.by_size.get_active() else None
+
+    def _refresh(self) -> None:
+        by_size = self.by_size.get_active()
+        self.size_spin.set_sensitive(by_size)
+        self.level_combo.set_sensitive(not by_size)
+        if not by_size:
+            self.estimate.set_text(
+                _("Re-encodes at a fixed quality. The result is as small as "
+                  "that quality allows, which depends on the file."))
+            self.go.set_sensitive(True)
+            return
+        self.go.set_sensitive(True)
+        self.estimate.set_text(self._describe(self.size_spin.get_value()))
+
+    def _describe(self, target: float) -> str:
+        already = [f for f in self.files if f["size_mb"] <= target]
+        if len(already) == len(self.files):
+            return _("Every selected file is already smaller than that.")
+
+        lines = []
+        if already:
+            lines.append(_("{count} of these are already smaller and will be "
+                           "skipped.").format(count=len(already)))
+
+        worst = max((f for f in self.files if f["size_mb"] > target),
+                    key=lambda f: f["duration"], default=None)
+        if worst and worst["duration"] > 0:
+            plan = plan_for_target_size(
+                worst["duration"], target, self._audio_kbps() or
+                LEVELS[self._level()][2], worst["width"], worst["height"])
+            if not plan.feasible:
+                lines.append(_("That size is too small for these files; the "
+                               "result will be as close as the encoder can get."))
+            elif plan.suggested_height and not self._max_height():
+                lines.append(_("At that size the picture needs to be about "
+                               "{height}p to stay watchable — pick it above, or "
+                               "leave it and accept a soft image.")
+                             .format(height=plan.suggested_height))
+            else:
+                lines.append(_("Video about {kbps} kbps, audio {audio} kbps.")
+                             .format(kbps=plan.video_kbps, audio=plan.audio_kbps))
+        else:
+            lines.append(_("These files have no duration to work from; the "
+                           "target size will be ignored."))
+        return " ".join(lines)
+
+    # ── Go ──
+
+    def _error(self, message: str) -> None:
+        dialog = Gtk.AlertDialog()
+        dialog.set_message(_("Cannot compress"))
+        dialog.set_detail(message)
+        dialog.show(self)
+
+    def _on_go(self, *_args) -> None:
+        target = self._target_mb()
+        todo = [f for f in self.files if target is None or f["size_mb"] > target]
+        if not todo:
+            self._error(_("Every selected file is already smaller than that."))
+            return
+
+        fc = find_fileconverter()
+        for f in todo:
+            try:
+                preset = build_preset(
+                    level=self._level(), target_mb=target,
+                    max_height=self._max_height(),
+                    audio_kbps=self._audio_kbps(),
+                    duration_s=f["duration"] or None,
+                    input_path=f["path"])
+            except ValueError as e:
+                self._error(str(e))
+                return
+            # One process per file: the bitrate that lands a 30-second clip on
+            # 25 MB is not the one that lands a 10-minute clip there.
+            cmd = ([fc] if fc else [sys.executable, "-m", "fileconverter"])
+            subprocess.Popen(
+                cmd + ["--preset-json", json.dumps(preset.to_dict()), f["path"]],
+                start_new_session=True)
+        self.close()
+
+
+def run_compress(files: list) -> None:
+    probed = probe_files([os.path.abspath(f) for f in files])
+
+    app = Gtk.Application(application_id="io.github.alexdevflow.fileconverter.compress")
+
+    def on_activate(a):
+        CompressWindow(a, probed).present()
+
+    app.connect("activate", on_activate)
+    app.run(None)

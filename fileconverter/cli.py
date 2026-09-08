@@ -29,6 +29,12 @@ def _parse_args() -> argparse.Namespace:
                     help="Open the settings window")
     p.add_argument("--pick", action="store_true",
                     help="Open the preset picker for the given files")
+    p.add_argument("--compress", action="store_true",
+                    help="Open the compression dialog for the given files")
+    p.add_argument("--preset-json", dest="preset_json", metavar="JSON",
+                    help="Convert with a preset given inline, instead of by name. "
+                         "Used by the compression dialog for its one-off preset, "
+                         "and usable from a script that would rather not save one.")
     p.add_argument("--export-presets", dest="export_presets", metavar="FILE",
                     help="Write your conversion presets to a shareable file")
     p.add_argument("--import-presets", dest="import_presets", metavar="FILE",
@@ -242,6 +248,20 @@ def main() -> None:
     # --pick (the frozen binary has no separate fileconverter-pick executable,
     # so the picker has to be reachable through this flag — it is what the
     # Thunar/PCManFM custom actions call)
+    if args.compress:
+        files = _collect_files(args)
+        if not files:
+            print(_("Error: no input files specified."), file=sys.stderr)
+            sys.exit(1)
+        from fileconverter.ui import UINotAvailable, run_compress_auto
+        try:
+            run_compress_auto(files)
+        except UINotAvailable:
+            print(_("A GUI toolkit (GTK 4 or tkinter) is required for the "
+                    "compression dialog."), file=sys.stderr)
+            sys.exit(1)
+        return
+
     if args.pick:
         files = _collect_files(args)
         if not files:
@@ -273,7 +293,7 @@ def main() -> None:
             print(_("Or right-click files in your file manager!"))
             return
 
-    if not args.preset_name:
+    if not args.preset_name and not args.preset_json:
         print(_("Error: --conversion-preset is required."), file=sys.stderr)
         print("Usage: fileconverter --conversion-preset 'To Mp4' file1.avi file2.mkv", file=sys.stderr)
         sys.exit(1)
@@ -290,10 +310,23 @@ def main() -> None:
 
     settings = load_settings()
     preset = None
-    for p in settings.presets:
-        if p.name == args.preset_name:
-            preset = p
-            break
+    if args.preset_json:
+        # A preset that exists for one conversion and is never saved — what
+        # the compression dialog builds after the user has chosen a size.
+        import json
+
+        from fileconverter.presets import ConversionPreset
+        try:
+            preset = ConversionPreset.from_dict(json.loads(args.preset_json))
+        except (ValueError, TypeError, KeyError) as e:
+            print(_("Error: --preset-json is not a valid preset: {error}")
+                  .format(error=e), file=sys.stderr)
+            sys.exit(1)
+    else:
+        for p in settings.presets:
+            if p.name == args.preset_name:
+                preset = p
+                break
 
     if preset is None:
         print(_("Error: preset '{name}' not found.").format(name=args.preset_name), file=sys.stderr)

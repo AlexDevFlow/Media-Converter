@@ -54,6 +54,8 @@ WORKFLOW_GLOB = "File Converter*.workflow"
 WORKFLOW_PREFIX = "File Converter - "
 PICKER_WORKFLOW_NAME = "File Converter….workflow"
 PICKER_MENU_ITEM = "File Converter…"
+COMPRESS_WORKFLOW_NAME = "File Converter — Compress….workflow"
+COMPRESS_MENU_ITEM = "File Converter — Compress…"
 
 # Rebuilding the host app re-signs it ad-hoc, which gives it a fresh cdhash —
 # and that is exactly what TCC keys a Full Disk Access grant to. An unchanged
@@ -509,6 +511,16 @@ def refresh_services(quiet: bool = False) -> int:
         )
         count += 1
 
+        # Compressing cannot be a preset click: the interesting input is a
+        # number the user has in mind, so it needs a dialog of its own.
+        _write_workflow(
+            COMPRESS_WORKFLOW_NAME,
+            COMPRESS_MENU_ITEM,
+            ["public.audiovisual-content", "public.image"],
+            f"nohup {launcher} --compress \"$@\" >/dev/null 2>&1 &",
+        )
+        count += 1
+
     _pbs_flush()
     if not quiet:
         if count == 0:
@@ -538,6 +550,7 @@ def _write_menu_json(settings) -> None:
     data = {
         "strings": {
             "menu_title": "File Converter",
+            "compress": tr("Compress (custom)..."),
             "configure": tr("Configure presets..."),
         },
         "presets": [{

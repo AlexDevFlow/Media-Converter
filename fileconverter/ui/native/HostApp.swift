@@ -3,7 +3,8 @@
 // Two jobs:
 //   1. Handle fileconverter:// URLs sent by the Finder Sync extension
 //      (fileconverter://convert?preset=To%20Mp4&f=/path/a.mkv&f=/path/b.mkv
-//       and fileconverter://settings) by running the regular launcher.
+//       fileconverter://compress?f=/path/a.mkv, and
+//       fileconverter://settings) by running the regular launcher.
 //   2. On a plain double-click launch (no URL), open the settings window —
 //      this app doubles as the Dock-visible settings entry.
 //
@@ -56,6 +57,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let files = items.filter { $0.name == "f" }.compactMap { $0.value }
             guard !files.isEmpty else { return }
             spawn([launcher, "--conversion-preset", preset] + files)
+        case "compress":
+            let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            let files = (comps?.queryItems ?? [])
+                .filter { $0.name == "f" }.compactMap { $0.value }
+            guard !files.isEmpty else { return }
+            spawn([launcher, "--compress"] + files)
         case "settings":
             spawn([launcher, "--settings"])
         default:

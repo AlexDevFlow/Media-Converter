@@ -121,13 +121,19 @@ def _names(files):
             if line.startswith("Name=")]
 
 
-def test_nemo_lists_the_top_level_presets_and_one_picker_entry(tmp_path, monkeypatch):
+def test_nemo_lists_the_top_level_presets_plus_the_two_dialogs(tmp_path, monkeypatch):
     """A Nemo action sits directly in the context menu with no submenu to hide
-    in, so listing all 94 presets put 59 consecutive rows on a right-clicked
-    video. The families live behind the picker instead."""
+    in, so listing every preset put 59 consecutive rows on a right-clicked
+    video. The families live behind the picker instead, and compression —
+    which no preset click can express — gets an entry of its own."""
+    from fileconverter.integration import install
+
     written = _write_nemo(tmp_path, monkeypatch)
+    names = _names(written)
     top_level = [p for p in _presets() if not p.folder_path]
-    assert len(written) == len(top_level) + 1
+    assert len(written) == len(top_level) + 2
+    assert f"File Converter: {install.MORE_PRESETS_LABEL}" in names
+    assert f"File Converter: {install.COMPRESS_LABEL}" in names
 
 
 def test_nemo_offers_the_picker_for_everything_convertible(tmp_path, monkeypatch):
@@ -158,7 +164,7 @@ def test_no_family_reaches_the_flat_nemo_menu(tmp_path, monkeypatch):
     assert not [n for n in _names(_write_nemo(tmp_path, monkeypatch)) if "\u2192" in n]
 
 
-def test_dolphin_groups_stay_short_and_end_with_the_picker(tmp_path, monkeypatch):
+def test_dolphin_groups_stay_short_and_offer_the_dialogs(tmp_path, monkeypatch):
     """Dolphin does have a submenu, but it nests one level only — the families
     would still land in it as one 43-entry list."""
     from pathlib import Path
@@ -176,7 +182,7 @@ def test_dolphin_groups_stay_short_and_end_with_the_picker(tmp_path, monkeypatch
     assert files
     for f in files:
         names = _names([f])
-        assert names[-1] == install.MORE_PRESETS_LABEL, f"{f.name} has no picker entry"
+        assert install.MORE_PRESETS_LABEL in names, f"{f.name} has no picker entry"
         assert not [n for n in names if "\u2192" in n], f"{f.name} lists a family"
         # Declared action count must match the blocks actually written, or
         # Dolphin silently drops the ones it cannot resolve.
@@ -200,8 +206,9 @@ def test_macos_quick_actions_skip_the_families(monkeypatch):
     macos.refresh_services(quiet=True)
 
     top_level = [p for p in _presets() if not p.folder_path]
-    assert len([m for m in made if m != macos.PICKER_MENU_ITEM]) == len(top_level)
-    assert macos.PICKER_MENU_ITEM in made
+    dialogs = {macos.PICKER_MENU_ITEM, macos.COMPRESS_MENU_ITEM}
+    assert len([m for m in made if m not in dialogs]) == len(top_level)
+    assert dialogs <= set(made)
 
 
 def test_a_preset_that_needs_no_folder_reads_naturally():

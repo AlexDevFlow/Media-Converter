@@ -36,13 +36,17 @@ def _try_native(fn_name: str, *args):
 
 def _try_tk(fn_name: str, *args):
     try:
-        from fileconverter.ui import progress_window_tk, settings_window_tk
-        module = {"progress": progress_window_tk, "settings": settings_window_tk}[fn_name]
+        from fileconverter.ui import (compress_window_tk, progress_window_tk,
+                                      settings_window_tk)
+        module = {"progress": progress_window_tk, "settings": settings_window_tk,
+                  "compress": compress_window_tk}[fn_name]
     except ImportError as e:
         raise UINotAvailable(f"tkinter not available: {e}")
     try:
         if fn_name == "progress":
             module.run_with_progress(*args)
+        elif fn_name == "compress":
+            module.run_compress(*args)
         else:
             module.run_settings(*args)
     except Exception as e:
@@ -86,6 +90,9 @@ def _try_gtk(fn_name: str, *args):
         if fn_name == "progress":
             from fileconverter.ui.progress_window import run_with_progress
             run_with_progress(*args)
+        elif fn_name == "compress":
+            from fileconverter.ui.compress_window import run_compress
+            run_compress(*args)
         else:
             from fileconverter.ui.settings_window import run_settings
             run_settings(*args)
@@ -106,6 +113,24 @@ def run_with_progress_auto(jobs, settings) -> None:
             if toolkit == "gtk":
                 return _try_gtk("progress", jobs, settings)
             return _try_tk("progress", jobs, settings)
+        except UINotAvailable as e:
+            last = e
+    raise last or UINotAvailable("no GUI toolkit available")
+
+
+def run_compress_auto(files) -> None:
+    """Show the compression dialog with whichever front-end this platform has.
+
+    No native branch: the macOS panel is Swift and has no compression window
+    yet, so macOS falls through to tkinter, which is the same fallback the
+    settings and progress windows already use there.
+    """
+    last = None
+    for toolkit in ("gtk", "tk"):
+        try:
+            if toolkit == "gtk":
+                return _try_gtk("compress", files)
+            return _try_tk("compress", files)
         except UINotAvailable as e:
             last = e
     raise last or UINotAvailable("no GUI toolkit available")

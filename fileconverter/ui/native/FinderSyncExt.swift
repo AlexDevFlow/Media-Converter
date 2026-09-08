@@ -132,6 +132,15 @@ final class FinderSync: FIFinderSync {
         }
 
         submenu.addItem(.separator())
+        // Compressing is the one thing no preset click can express, because
+        // the interesting input is a number the user has in mind ("it has to
+        // fit in 25 MB"). It gets its own entry rather than a preset.
+        let compress = NSMenuItem(title: strings["compress"] ?? "Compress (custom)...",
+                                  action: #selector(compressAction(_:)),
+                                  keyEquivalent: "")
+        compress.target = self
+        submenu.addItem(compress)
+
         let configure = NSMenuItem(title: strings["configure"] ?? "Configure presets...",
                                    action: #selector(configureAction(_:)),
                                    keyEquivalent: "")
@@ -171,6 +180,24 @@ final class FinderSync: FIFinderSync {
         var items = [URLQueryItem(name: "preset", value: preset)]
         items += files.map { URLQueryItem(name: "f", value: $0.path) }
         comps.queryItems = items
+        if let url = comps.url {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    @objc private func compressAction(_ sender: NSMenuItem) {
+        var files = menuSelection
+        if files.isEmpty {
+            files = FIFinderSyncController.default().selectedItemURLs() ?? []
+        }
+        guard !files.isEmpty else {
+            NSLog("FileConverterSync: compress clicked with no selection")
+            return
+        }
+        var comps = URLComponents()
+        comps.scheme = "fileconverter"
+        comps.host = "compress"
+        comps.queryItems = files.map { URLQueryItem(name: "f", value: $0.path) }
         if let url = comps.url {
             NSWorkspace.shared.open(url)
         }

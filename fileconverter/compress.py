@@ -9,6 +9,7 @@ are meant to be a thin layer over this.
 from __future__ import annotations
 
 import os
+import shutil
 
 from fileconverter.i18n import _
 from fileconverter.jobs.ffmpeg import probe_duration
@@ -232,3 +233,40 @@ def build_preset(*, level: str = "balanced", target_mb: float | None = None,
         output_template="(p)(f)",
         settings=settings,
     )
+
+
+def find_fileconverter() -> str | None:
+    for path in [
+        os.path.expanduser("~/.local/bin/fileconverter"),
+        "/usr/local/bin/fileconverter",
+        "/usr/bin/fileconverter",
+    ]:
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return shutil.which("fileconverter")
+
+
+def probe_files(paths: list[str]) -> list[dict]:
+    """What each file is, as far as a compression estimate needs to know.
+
+    Probed once, up front: the estimate is recomputed on every keystroke in the
+    size box, and shelling out to ffprobe for each of them would make the
+    dialog stutter.
+    """
+    from fileconverter.jobs.ffmpeg import probe_duration, probe_video_dims
+
+    out = []
+    for p in paths:
+        try:
+            size = os.path.getsize(p)
+        except OSError:
+            size = 0
+        dims = probe_video_dims(p)
+        out.append({
+            "path": p,
+            "size_mb": size / 1e6,
+            "duration": probe_duration(p) or 0.0,
+            "width": dims[0] if dims else 0,
+            "height": dims[1] if dims else 0,
+        })
+    return out
