@@ -253,6 +253,54 @@ def _split_custom_command(cmd: str) -> list[str]:
         return cmd.split()
 
 
+def probe_sample_rate(path: str):
+    """The input's audio sample rate in Hz, or None when it can't be read.
+
+    Needed because `asetrate` takes an absolute rate, not a ratio: shifting
+    pitch by a factor means asking for `input_rate * factor`, so guessing the
+    input rate would shift by the wrong amount on anything that isn't 44.1 kHz.
+    """
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "error", "-select_streams", "a:0",
+             "-show_entries", "stream=sample_rate", "-of", "csv=p=0", path],
+            capture_output=True, text=True, timeout=30, env=system_env(),
+        )
+        if out.returncode != 0:
+            return None
+        rate = int(out.stdout.strip().splitlines()[0])
+        return rate if rate > 0 else None
+    except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+        return None
+
+
+def _atempo_chain(factor: float) -> list[str]:
+    """`atempo` filters whose product is `factor`.
+
+    One atempo can't do it alone: the filter's accepted range is [0.5, 2.0] on
+    the ffmpeg versions our Linux users actually have (newer builds widened the
+    top end, but relying on that would break on anything older). Decompose into
+    steps that each stay inside the range everywhere.
+    """
+    if factor <= 0:
+        return []
+    steps: list[float] = []
+    remaining = factor
+    while remaining > 2.0:
+        steps.append(2.0)
+        remaining /= 2.0
+    while remaining < 0.5:
+        steps.append(0.5)
+        remaining /= 0.5
+    # A leftover of 1.0 is a no-op filter — drop it rather than graph it.
+    if abs(remaining - 1.0) > 1e-9:
+        steps.append(remaining)
+    return [f"atempo={s:.6f}" for s in steps]
+
+
 def has_audio_stream(path: str):
     """True / False, or None when we can't tell (no ffprobe, probe failed).
 
@@ -380,6 +428,51 @@ class FFmpegJob(ConversionJob):
         ch = self.preset.get_setting_int("audio_channel_count", 0)
         return ["-ac", str(ch)] if ch > 0 else []
 
+    # --- Audio filter args (tempo / pitch) ---
+    def _audio_filters(self) -> list[str]:
+        """Filter chain for the audio_tempo / audio_pitch_semitones settings.
+
+        Tempo alone is `atempo`, which already leaves pitch untouched.
+
+        Pitch is the interesting one, because ffmpeg's dedicated filter for it
+        (rubberband) is a build-time option that Homebrew's ffmpeg does not
+        include — a preset relying on it would work on most Linux boxes and
+        fail on every Mac. The classic equivalent works on any build: resample
+        the stream to a rate scaled by the pitch factor (which shifts pitch and
+        speed together, like speeding up a tape), put the rate back, then undo
+        exactly the speed part with atempo. Pitch moves, duration doesn't.
+        """
+        tempo = self.preset.get_setting_float("audio_tempo", 1.0)
+        semitones = self.preset.get_setting_float("audio_pitch_semitones", 0.0)
+
+        # A hand-edited 0 or negative tempo means a filter ffmpeg rejects, or a
+        # division by zero below. Clamp to the same spirit as _scale_factor.
+        if not (0.01 <= tempo <= 100.0):
+            tempo = 1.0
+        # Beyond ±5 octaves there is no audible signal left to shift.
+        if not (-60.0 <= semitones <= 60.0):
+            semitones = 0.0
+
+        if abs(semitones) < 1e-9 and abs(tempo - 1.0) < 1e-9:
+            return []
+
+        parts: list[str] = []
+        if abs(semitones) >= 1e-9:
+            factor = 2.0 ** (semitones / 12.0)
+            rate = probe_sample_rate(self.input_path) or 44100
+            parts.append(f"asetrate={int(round(rate * factor))}")
+            parts.append(f"aresample={rate}")
+            # asetrate sped the stream up by `factor`; the user's tempo applies
+            # on top of undoing that, so one chain carries both.
+            parts += _atempo_chain(tempo / factor)
+        else:
+            parts += _atempo_chain(tempo)
+        return parts
+
+    def _audio_filter_args(self) -> list[str]:
+        chain = self._audio_filters()
+        return ["-filter:a", ",".join(chain)] if chain else []
+
     # --- Vorbis audio with build-dependent fallbacks ---
     def _vorbis_audio(self, bitrate: int, allow_opus: bool = False) -> list[str]:
         """Encoder args for Vorbis-family audio (ogg/ogv/webm).
@@ -457,7 +550,7 @@ class FFmpegJob(ConversionJob):
         bitrate = self.preset.get_setting_int("audio_bitrate", 155)
         q = _find_closest(_AAC_VBR_MAP, bitrate)
         args = base + ["-i", self.input_path, "-c:a", "aac", "-q:a", str(q)]
-        args += self._channel_args()
+        args += self._channel_args() + self._audio_filter_args()
         args += ["-write_apetag", "1", self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
@@ -478,7 +571,7 @@ class FFmpegJob(ConversionJob):
 
     def _build_flac(self, base: list[str]) -> None:
         args = base + ["-i", self.input_path, "-compression_level", "12"]
-        args += self._channel_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_gif(self, base: list[str]) -> None:
@@ -544,7 +637,7 @@ class FFmpegJob(ConversionJob):
         codec = (self.preset.get_setting("audio_codec") or "aac").lower()
         if codec == "alac":
             args = base + ["-i", self.input_path, "-vn", "-c:a", "alac"]
-            args += self._channel_args()
+            args += self._channel_args() + self._audio_filter_args()
             args += ["-movflags", "+faststart", self.output_path]
             self._passes.append(_FFmpegPass(_("Conversion"), args))
             return
@@ -552,7 +645,7 @@ class FFmpegJob(ConversionJob):
         q = _find_closest(_AAC_VBR_MAP, bitrate)
         args = base + ["-i", self.input_path, "-vn",
                        "-c:a", "aac", "-q:a", str(q)]
-        args += self._channel_args()
+        args += self._channel_args() + self._audio_filter_args()
         args += ["-movflags", "+faststart", self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
@@ -561,7 +654,7 @@ class FFmpegJob(ConversionJob):
         mode = (self.preset.get_setting("audio_encoding_mode") or "aiff16").lower()
         codec = _AIFF_CODEC_MAP.get(mode, "pcm_s16be")
         args = base + ["-i", self.input_path, "-vn", "-c:a", codec]
-        args += self._channel_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_wma(self, base: list[str]) -> None:
@@ -569,7 +662,7 @@ class FFmpegJob(ConversionJob):
         bitrate = self.preset.get_setting_int("audio_bitrate", 160)
         args = base + ["-i", self.input_path, "-vn",
                        "-c:a", "wmav2", "-b:a", f"{bitrate}k"]
-        args += self._channel_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_ac3(self, base: list[str]) -> None:
@@ -577,14 +670,14 @@ class FFmpegJob(ConversionJob):
         bitrate = self.preset.get_setting_int("audio_bitrate", 192)
         args = base + ["-i", self.input_path, "-vn",
                        "-c:a", "ac3", "-b:a", f"{bitrate}k"]
-        args += self._channel_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_opus(self, base: list[str]) -> None:
         bitrate = self.preset.get_setting_int("audio_bitrate", 128)
         args = base + ["-i", self.input_path, "-vn",
                        "-c:a", "libopus", "-b:a", f"{bitrate}k"]
-        args += self._channel_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_mp3(self, base: list[str]) -> None:
@@ -596,6 +689,7 @@ class FFmpegJob(ConversionJob):
             q = _find_closest(_MP3_VBR_MAP, bitrate)
             enc = ["-codec:a", "libmp3lame", "-q:a", str(q)]
         args = base + ["-i", self.input_path] + enc + self._channel_args()
+        args += self._audio_filter_args()
         args += ["-id3v2_version", "3", "-write_id3v1", "1", self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
@@ -756,7 +850,7 @@ class FFmpegJob(ConversionJob):
     def _build_ogg(self, base: list[str]) -> None:
         bitrate = self.preset.get_setting_int("audio_bitrate", 128)
         args = base + ["-i", self.input_path, "-vn"] + self._vorbis_audio(bitrate)
-        args += self._channel_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_ogv(self, base: list[str]) -> None:
@@ -781,7 +875,7 @@ class FFmpegJob(ConversionJob):
         mode = self.preset.get_setting("audio_encoding_mode", "wav16").lower()
         codec = _WAV_CODEC_MAP.get(mode, "pcm_s16le")
         args = base + ["-i", self.input_path, "-acodec", codec]
-        args += self._channel_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_webm(self, base: list[str]) -> None:

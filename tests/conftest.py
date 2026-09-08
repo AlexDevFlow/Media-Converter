@@ -67,6 +67,22 @@ def sample_audio(media_dir):
 
 
 @pytest.fixture(scope="session")
+def sample_tone_48k(media_dir):
+    """4s mono 440 Hz sine at 48 kHz.
+
+    48 kHz on purpose, not 44.1: the pitch filter scales the input's own sample
+    rate, so a build that assumed 44100 would shift a 48 kHz file by the wrong
+    ratio — and a 44.1 kHz fixture would never notice.
+    """
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "tone48k.wav"
+    _ffmpeg("-f", "lavfi", "-i", "sine=frequency=440:duration=4:sample_rate=48000",
+            "-ac", "1", "-c:a", "pcm_s16le", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
 def sample_image(media_dir):
     """Single 320x240 PNG frame."""
     if not fcutil.HAS_FFMPEG:

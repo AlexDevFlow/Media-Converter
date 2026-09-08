@@ -8,8 +8,10 @@ Everything degrades to skips when a tool is missing (see the HAS_* flags).
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
+import struct
 import subprocess
 
 from fileconverter.jobs.base import ConversionState
@@ -138,6 +140,53 @@ def duration(path):
         return float(d)
     except (TypeError, ValueError):
         return None
+
+
+def sample_rate(path):
+    s = streams(path, "audio")
+    try:
+        return int(s[0]["sample_rate"])
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+
+
+def dominant_frequency(path, lo=50, hi=2000, rate=48000):
+    """Strongest frequency (Hz) in a mono downmix of the middle of the file.
+
+    Tempo and pitch are claims about how a file *sounds*, and an assertion on
+    the ffmpeg arguments would pass just as happily with the filter chain wired
+    up backwards. This decodes the actual samples and measures the tone, so a
+    pitch that moved the wrong way (or moved when only the tempo should have)
+    fails the test.
+
+    A Goertzel scan rather than an FFT: no numpy in the test environment, and
+    scoring a few hundred candidate bins over one short window is fast enough.
+    """
+    out = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1",
+         "-ar", str(rate), "-f", "f32le", "-"],
+        capture_output=True,
+    )
+    raw = out.stdout
+    total = len(raw) // 4
+    if total < 4096:
+        return None
+    window = min(8192, 1 << (total.bit_length() - 1))
+    start = max(0, total // 2 - window // 2)
+    samples = struct.unpack(f"{window}f", raw[start * 4:(start + window) * 4])
+
+    best_power, best_freq = -1.0, None
+    for freq in range(lo, hi + 1):
+        w = 2 * math.pi * freq / rate
+        coeff = 2 * math.cos(w)
+        s1 = s2 = 0.0
+        for v in samples:
+            s0 = v + coeff * s1 - s2
+            s2, s1 = s1, s0
+        power = s1 * s1 + s2 * s2 - coeff * s1 * s2
+        if power > best_power:
+            best_power, best_freq = power, freq
+    return best_freq
 
 
 def has_codec_tag(path, tag):

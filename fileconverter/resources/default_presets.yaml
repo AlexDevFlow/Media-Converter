@@ -320,6 +320,55 @@ presets:
       audio_bitrate: 192
       audio_channel_count: 0
 
+  # ── Tempo - Pitch ──
+  # The "/" makes these a submenu, matching the grouping the Windows version
+  # ships. Tempo changes speed and leaves pitch alone; pitch changes key and
+  # leaves the running time alone. See _audio_filters() for how the pitch ones
+  # avoid rubberband, which Homebrew's ffmpeg is built without.
+  - name: "Tempo - Pitch/To Mp3 (25% slower)"
+    output_type: mp3
+    input_types: *audio_or_video
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      audio_encoding_mode: mp3cbr
+      audio_bitrate: 192
+      audio_channel_count: 0
+      audio_tempo: 0.75
+
+  - name: "Tempo - Pitch/To Mp3 (25% faster)"
+    output_type: mp3
+    input_types: *audio_or_video
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      audio_encoding_mode: mp3cbr
+      audio_bitrate: 192
+      audio_channel_count: 0
+      audio_tempo: 1.25
+
+  - name: "Tempo - Pitch/To Mp3 (pitched -1st)"
+    output_type: mp3
+    input_types: *audio_or_video
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      audio_encoding_mode: mp3vbr
+      audio_bitrate: 190
+      audio_channel_count: 0
+      audio_pitch_semitones: -1
+
+  - name: "Tempo - Pitch/To Mp3 (pitched +1st)"
+    output_type: mp3
+    input_types: *audio_or_video
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      audio_encoding_mode: mp3vbr
+      audio_bitrate: 190
+      audio_channel_count: 0
+      audio_pitch_semitones: 1
+
   # ── Image ──
   - name: "To Png"
     output_type: png
