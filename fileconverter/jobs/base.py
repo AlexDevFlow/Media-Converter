@@ -28,6 +28,11 @@ class ConversionJob:
     def __init__(self, preset: ConversionPreset, input_path: str):
         self.preset = preset
         self.input_path = os.path.abspath(input_path)
+        # Resolved once, here, rather than read off the preset at each use: a
+        # SAME_AS_INPUT preset answers differently per file, and the output
+        # path, the backend choice and the encoder arguments all have to agree
+        # on one answer for the file in hand.
+        self.output_type = preset.resolved_output_type(self.input_path)
         self.output_paths: list[str] = []
         self.current_output_index: int = 0
         self.state = ConversionState.UNKNOWN
@@ -82,10 +87,10 @@ class ConversionJob:
         differentiates = True
         if num_outputs > 1:
             first = generate_output_path(
-                self.input_path, self.preset.output_type,
+                self.input_path, self.output_type,
                 self.preset.output_template, number_index=0, number_max=num_outputs)
             second = generate_output_path(
-                self.input_path, self.preset.output_type,
+                self.input_path, self.output_type,
                 self.preset.output_template, number_index=1, number_max=num_outputs)
             differentiates = first != second
 
@@ -94,7 +99,7 @@ class ConversionJob:
             for i in range(num_outputs):
                 path = generate_output_path(
                     self.input_path,
-                    self.preset.output_type,
+                    self.output_type,
                     self.preset.output_template,
                     number_index=i,
                     number_max=num_outputs,

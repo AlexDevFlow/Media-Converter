@@ -96,7 +96,7 @@ class ImageMagickJob(ConversionJob):
             return 1
 
     def _jp2_needs_ffmpeg(self) -> bool:
-        return (self.preset.output_type == "jp2"
+        return (self.output_type == "jp2"
                 and "JP2" not in magick_write_formats())
 
     def _convert(self) -> None:
@@ -121,7 +121,7 @@ class ImageMagickJob(ConversionJob):
         # Builds without the OpenJPEG delegate can't write JP2 (and would
         # silently keep another format) — rasterise the page to PNG, then wrap
         # it with ffmpeg's native JPEG-2000 encoder instead.
-        jp2_via_ffmpeg = (self.preset.output_type == "jp2"
+        jp2_via_ffmpeg = (self.output_type == "jp2"
                           and "JP2" not in magick_write_formats())
 
         num_pages = len(self.output_paths)
@@ -205,14 +205,14 @@ class ImageMagickJob(ConversionJob):
             raise RuntimeError(f"ImageMagick error: {result.stderr}")
         # The temp-PNG step of a JP2-via-ffmpeg conversion writes a PNG, not
         # the final format — only validate real single-step outputs.
-        if not output_path.lower().endswith(".png") or self.preset.output_type == "png":
+        if not output_path.lower().endswith(".png") or self.output_type == "png":
             self._validate_output_format(output_path)
 
     def _validate_output_format(self, output_path: str) -> None:
         """Reject outputs whose actual format doesn't match the extension —
         a build without the needed write delegate exits 0 but keeps the input
         format (e.g. PNG bytes in a .jp2 file)."""
-        expected = _EXPECTED_FORMAT.get(self.preset.output_type)
+        expected = _EXPECTED_FORMAT.get(self.output_type)
         if not expected:
             return
         try:
@@ -235,7 +235,7 @@ class ImageMagickJob(ConversionJob):
             )
 
     def _quality_args(self) -> list[str]:
-        out = self.preset.output_type
+        out = self.output_type
         if out in ("jpg", "webp", "avif", "jp2"):
             q = self.preset.get_setting_int("image_quality", 85)
             return ["-quality", str(q)]

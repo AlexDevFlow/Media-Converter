@@ -1,5 +1,7 @@
 """Extension categories and format compatibility — ported from Helpers.cs."""
 
+from fileconverter.presets import SAME_AS_INPUT
+
 AUDIO_EXTENSIONS = {
     "aac", "aif", "aiff", "ape", "dff", "dsf", "flac", "mka", "mp3",
     "m4a", "m4b", "mpc", "oga", "ogg", "opus", "wav", "wma", "wv",
@@ -57,6 +59,11 @@ OUTPUT_TYPES = [
     "csv", "docx", "epub", "html", "odp", "ods", "odt", "pdf", "pptx", "rtf",
     "txt", "xlsx",
 ]
+
+# What the output dropdowns offer. Kept separate from OUTPUT_TYPES, which is
+# the list of formats we can actually write and is what validation checks
+# against — SAME_AS_INPUT is a rule for picking one of those, not one of them.
+OUTPUT_TYPE_CHOICES = [SAME_AS_INPUT] + OUTPUT_TYPES
 
 # Video codecs selectable per-preset for mp4/mkv/mov outputs. The container
 # (output_type) is the file extension; the codec is chosen via the preset's

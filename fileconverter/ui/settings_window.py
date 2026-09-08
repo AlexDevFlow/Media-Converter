@@ -11,7 +11,9 @@ from gi.repository import Gtk, Adw, GLib, Gio
 from fileconverter.config import (
     DEFAULT_NICENESS, HWACCEL_MODES, Settings, load_settings, save_settings,
 )
-from fileconverter.helpers import ALL_INPUT_EXTENSIONS, OUTPUT_TYPES, VIDEO_CODECS
+from fileconverter.helpers import (
+    ALL_INPUT_EXTENSIONS, OUTPUT_TYPE_CHOICES, VIDEO_CODECS,
+)
 from fileconverter import i18n
 from fileconverter.i18n import _
 from fileconverter.presets import ConversionPreset
@@ -40,9 +42,10 @@ class PresetEditor(Gtk.Box):
         # Output type
         out_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         out_box.append(Gtk.Label(label=_("Output:"), xalign=0))
-        self.output_combo = Gtk.DropDown.new_from_strings(OUTPUT_TYPES)
-        if preset.output_type in OUTPUT_TYPES:
-            self.output_combo.set_selected(OUTPUT_TYPES.index(preset.output_type))
+        self.output_combo = Gtk.DropDown.new_from_strings(OUTPUT_TYPE_CHOICES)
+        if preset.output_type in OUTPUT_TYPE_CHOICES:
+            self.output_combo.set_selected(
+                OUTPUT_TYPE_CHOICES.index(preset.output_type))
         self.output_combo.connect("notify::selected", self._on_output_changed)
         out_box.append(self.output_combo)
         self.append(out_box)
@@ -143,8 +146,8 @@ class PresetEditor(Gtk.Box):
 
     def _on_output_changed(self, combo, _pspec):
         idx = combo.get_selected()
-        if 0 <= idx < len(OUTPUT_TYPES):
-            self.preset.output_type = OUTPUT_TYPES[idx]
+        if 0 <= idx < len(OUTPUT_TYPE_CHOICES):
+            self.preset.output_type = OUTPUT_TYPE_CHOICES[idx]
             self._on_change()
 
     def _on_input_toggled(self, check, ext):

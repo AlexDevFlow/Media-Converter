@@ -396,7 +396,7 @@ class FFmpegJob(ConversionJob):
                 self._passes.append(_FFmpegPass(_("Conversion"), args))
                 return
 
-        out_type = preset.output_type
+        out_type = self.output_type
 
         # Converting a silent file to an audio format can't work. Say so once,
         # here, instead of letting each format fail with its own cryptic
@@ -556,7 +556,7 @@ class FFmpegJob(ConversionJob):
     def _transform_args(self, hw_mode: str = "off", pin_format: str | None = "yuv420p") -> str:
         parts = []
         scale = self._scale_factor()
-        out_type = self.preset.output_type
+        out_type = self.output_type
 
         # An absolute target height wins over the ratio: a preset naming "720p"
         # is stating an outcome, and multiplying it by video_scale as well would
@@ -778,10 +778,10 @@ class FFmpegJob(ConversionJob):
 
         # Guard against codec/container combinations ffmpeg can't mux.
         allowed = _CODEC_CONTAINERS[codec]
-        if self.preset.output_type not in allowed:
+        if self.output_type not in allowed:
             raise RuntimeError(
                 f"{codec.upper()} video cannot be stored in a "
-                f".{self.preset.output_type} container; use "
+                f".{self.output_type} container; use "
                 f"{' or '.join('.' + e for e in sorted(allowed))}."
             )
 
@@ -809,7 +809,7 @@ class FFmpegJob(ConversionJob):
         bitrate = self.preset.get_setting_int("audio_bitrate", 155)
         crf = max(0, min(51, 51 - vq))
         hw = self._hw_accel
-        out_type = self.preset.output_type
+        out_type = self.output_type
 
         sw_codec = "libx264" if family == "h264" else "libx265"
         nvenc_codec = "h264_nvenc" if family == "h264" else "hevc_nvenc"
@@ -1047,7 +1047,7 @@ class FFmpegJob(ConversionJob):
         file does not contain any stream", came earlier.
         """
         lines = getattr(self, "_recent_lines", None) or []
-        out_type = self.preset.output_type
+        out_type = self.output_type
         kind = "audio" if out_type in _AUDIO_ONLY_OUTPUTS else "video"
         in_ext = os.path.splitext(self.input_path)[1].lstrip(".").upper() or "media"
         blob = "\n".join(lines)

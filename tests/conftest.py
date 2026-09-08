@@ -171,6 +171,51 @@ def tall_video(media_dir):
 
 
 @pytest.fixture(scope="session")
+def heavy_video(media_dir):
+    """6s 1280x720 encoded at crf 14 with a fat audio track.
+
+    Deliberately over-encoded: a source already compressed to within an inch of
+    its life cannot be compressed further, and the test would then be measuring
+    nothing.
+    """
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "heavy.mkv"
+    _ffmpeg("-f", "lavfi", "-i", "testsrc=size=1280x720:rate=30:duration=6",
+            "-f", "lavfi", "-i", "sine=d=6",
+            "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "256k", "-shortest", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
+def heavy_image(media_dir):
+    """1600x1200 JPEG at maximum quality — room to compress."""
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "heavy.jpg"
+    _ffmpeg("-f", "lavfi", "-i", "testsrc=size=1600x1200:rate=1:duration=1",
+            "-frames:v", "1", "-q:v", "1", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
+def noisy_audio(media_dir):
+    """8s of stereo pink noise at 320 kbps.
+
+    Noise, not a tone: a pure sine encodes to almost nothing whatever bitrate
+    you ask for, so every compression level would come out the same size and
+    the test would pass without testing anything.
+    """
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "noise.mp3"
+    _ffmpeg("-f", "lavfi", "-i", "anoisesrc=d=8:c=pink:a=0.5", "-ac", "2",
+            "-c:a", "libmp3lame", "-b:a", "320k", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
 def sample_pdf2(media_dir):
     """A normal-sized 2-page PDF. Skips if the environment can't rasterize PDFs
     (ImageMagick/ghostscript resource limits)."""

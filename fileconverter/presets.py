@@ -1,7 +1,22 @@
 """Conversion preset model — ported from ConversionPreset.cs."""
 
 from __future__ import annotations
+import os
 from dataclasses import dataclass, field
+
+
+# A preset whose output_type is this converts to whatever the input already is.
+# Spelled as a phrase rather than a code word so it can be its own label: the
+# three settings windows all show output_type verbatim in a dropdown, and a
+# bare "same" sitting between "rtf" and "tga" reads as a format nobody knows.
+SAME_AS_INPUT = "same as input"
+
+# Extensions with no builder of their own, mapped to the one that writes them.
+# Without this, compressing a .jpeg or a .tif would look for a "_build_jpeg".
+_SAME_ALIASES = {
+    "jpeg": "jpg", "tif": "tiff", "jfif": "jpg", "m4v": "mp4",
+    "qt": "mov", "oga": "ogg", "aif": "aiff", "mpeg": "mpg",
+}
 
 
 @dataclass
@@ -72,6 +87,22 @@ class ConversionPreset:
             return float(self.settings.get(key, default))
         except (TypeError, ValueError):
             return default
+
+    def resolved_output_type(self, input_path: str) -> str:
+        """The output format for this input.
+
+        Normally just `output_type`. A preset that says SAME_AS_INPUT answers
+        with the input's own extension instead, which is what "compress this"
+        means: a smaller file of the kind you already had. Anything else would
+        be a conversion wearing a compression label — handing back an .mp4 for
+        the .mkv you right-clicked.
+        """
+        if self.output_type != SAME_AS_INPUT:
+            return self.output_type
+        ext = os.path.splitext(input_path)[1].lower().lstrip(".")
+        # Aliases: the encoder is picked by output type, and these spellings
+        # have no builder of their own.
+        return _SAME_ALIASES.get(ext, ext)
 
     def accepts_extension(self, ext: str) -> bool:
         return ext.lower().lstrip(".") in self.input_types

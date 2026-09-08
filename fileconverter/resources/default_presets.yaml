@@ -21,6 +21,15 @@ _anchors:
      jpeg, nef, pbm, pgm, png, ppm, psd, raf, svg, tga, tif, tiff,
      webp, xcf]
 
+  # Formats worth re-encoding into themselves. Deliberately excludes the
+  # lossless and uncompressed ones (wav, aiff, flac, bmp, tga): re-encoding a
+  # PCM file as PCM saves nothing, and the user would be left waiting for a
+  # copy. The alias spellings are here because they resolve to a format that
+  # is — a .jpeg comes back as .jpg, same format, canonical extension.
+  compressible: &compressible_inputs
+    [avi, jpeg, jpg, m4a, m4v, mkv, mov, mp3, mp4, oga, ogg, opus,
+     png, qt, tif, tiff, webm, webp, avif]
+
   doc_text: &doc_text_inputs
     [doc, docx, epub, html, odt, pages, rtf, txt]
 
@@ -1073,3 +1082,59 @@ presets:
       video_rotation: 0
       video_scale_to_height: 1080
 
+  # ── Compress ──
+  # One family, every medium: the menu filters by file type, so a video only
+  # ever shows these next to video presets. Each entry carries the knob for all
+  # three media and the backend reads the one that applies to the file in hand.
+  #
+  # These name a quality, not a size. A preset that promised "under 25 MB"
+  # would have to mean something different for a 3-second clip and a 3-hour
+  # one; the target-size case belongs in Compress (custom)..., where there is
+  # room to say which.
+  - name: "Compress/Light"
+    output_type: "same as input"
+    input_types: *compressible_inputs
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 27
+      video_encoding_speed: medium
+      video_scale: 1.0
+      video_rotation: 0
+      audio_bitrate: 160
+      image_quality: 80
+      image_scale: 1.0
+      image_rotation: 0
+
+  - name: "Compress/Balanced"
+    output_type: "same as input"
+    input_types: *compressible_inputs
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 23
+      video_encoding_speed: medium
+      video_scale: 1.0
+      video_rotation: 0
+      audio_bitrate: 128
+      image_quality: 65
+      image_scale: 1.0
+      image_rotation: 0
+
+  - name: "Compress/Strong"
+    output_type: "same as input"
+    input_types: *compressible_inputs
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 19
+      video_encoding_speed: medium
+      video_scale: 1.0
+      video_rotation: 0
+      audio_bitrate: 96
+      image_quality: 45
+      image_scale: 1.0
+      image_rotation: 0

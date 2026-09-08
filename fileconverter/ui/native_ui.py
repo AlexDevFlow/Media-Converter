@@ -289,7 +289,7 @@ def run_with_progress(jobs: list, settings: Settings) -> None:
 
 def _settings_payload(settings: Settings) -> dict:
     from fileconverter.helpers import (
-        ALL_INPUT_EXTENSIONS, OUTPUT_TYPES, VIDEO_CODECS,
+        ALL_INPUT_EXTENSIONS, OUTPUT_TYPE_CHOICES, VIDEO_CODECS,
     )
     speeds = ["ultrafast", "superfast", "veryfast", "faster", "fast",
               "medium", "slow", "slower", "veryslow"]
@@ -325,7 +325,7 @@ def _settings_payload(settings: Settings) -> dict:
         "type": "init",
         "settings": settings.to_dict(),
         "meta": {
-            "output_types": OUTPUT_TYPES,
+            "output_types": OUTPUT_TYPE_CHOICES,
             "extensions": ALL_INPUT_EXTENSIONS,
             "post_actions": ["none", "archive", "delete"],
             "hw_labels": [_(label) for label in HWACCEL_LABELS],

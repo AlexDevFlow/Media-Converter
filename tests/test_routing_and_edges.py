@@ -33,7 +33,18 @@ def test_new_doc_outputs_in_libreoffice_set():
 
 @pytest.mark.parametrize("preset", _DEFAULTS, ids=lambda p: p["name"])
 def test_default_preset_output_type_is_known(preset):
-    assert preset["output_type"] in helpers.OUTPUT_TYPES
+    """A preset that says SAME_AS_INPUT has no single answer, so the check
+    becomes per-input: every extension it offers has to resolve to something
+    we can actually write, or the menu shows an entry that fails on click."""
+    from fileconverter.presets import SAME_AS_INPUT
+
+    if preset["output_type"] != SAME_AS_INPUT:
+        assert preset["output_type"] in helpers.OUTPUT_TYPES
+        return
+
+    p = ConversionPreset.from_dict(preset)
+    for ext in p.input_types:
+        assert p.resolved_output_type(f"x.{ext}") in helpers.OUTPUT_TYPES, ext
 
 
 @pytest.mark.parametrize("preset", _DEFAULTS, ids=lambda p: p["name"])

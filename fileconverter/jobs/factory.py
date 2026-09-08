@@ -31,7 +31,9 @@ def create_job(preset: ConversionPreset, input_path: str, hw_accel: str = "off")
     from fileconverter.jobs.gif import GifJob
 
     ext = os.path.splitext(input_path)[1].lower().lstrip(".")
-    out_type = preset.output_type
+    # A SAME_AS_INPUT preset has a different answer per file, and the backend
+    # has to be chosen for the format actually being written.
+    out_type = preset.resolved_output_type(input_path)
 
     # Office document outputs always use LibreOffice (regardless of input).
     if out_type in LIBREOFFICE_OUTPUTS:

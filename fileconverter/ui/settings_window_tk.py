@@ -14,7 +14,9 @@ from fileconverter.config import (
     DEFAULT_NICENESS, HWACCEL_LABELS, HWACCEL_MODES, Settings,
     load_settings, save_settings,
 )
-from fileconverter.helpers import ALL_INPUT_EXTENSIONS, OUTPUT_TYPES, VIDEO_CODECS
+from fileconverter.helpers import (
+    ALL_INPUT_EXTENSIONS, OUTPUT_TYPE_CHOICES, VIDEO_CODECS,
+)
 from fileconverter import i18n
 from fileconverter.i18n import _
 from fileconverter.presets import ConversionPreset
@@ -45,9 +47,10 @@ class PresetEditor(ttk.Frame):
         # Output type
         ttk.Label(self, text=_("Output:")).grid(row=row, column=0, sticky="w")
         self.output_var = tk.StringVar(
-            value=preset.output_type if preset.output_type in OUTPUT_TYPES else "mp4")
+            value=preset.output_type if preset.output_type in OUTPUT_TYPE_CHOICES
+            else "mp4")
         out_menu = ttk.Combobox(self, textvariable=self.output_var,
-                                values=OUTPUT_TYPES, state="readonly", width=10)
+                                values=OUTPUT_TYPE_CHOICES, state="readonly", width=14)
         out_menu.grid(row=row, column=1, sticky="w", pady=2)
         out_menu.bind("<<ComboboxSelected>>", self._on_output_changed)
         row += 1

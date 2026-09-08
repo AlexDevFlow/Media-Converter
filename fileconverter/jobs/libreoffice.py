@@ -67,7 +67,7 @@ class LibreOfficeJob(ConversionJob):
 
     def _convert(self) -> None:
         lo = self._find_libreoffice()
-        out_type = self.preset.output_type
+        out_type = self.output_type
 
         if out_type == "pdf":
             self._convert_to_pdf(lo)
