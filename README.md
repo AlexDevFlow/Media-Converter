@@ -225,6 +225,9 @@ fileconverter --install
 # Remove everything
 fileconverter --uninstall
 
+# Open the compression dialog (target size, resolution cap, audio bitrate)
+fileconverter --compress big-video.mkv
+
 # Share your presets with someone else
 fileconverter --export-presets my-presets.yaml
 
@@ -301,15 +304,53 @@ outputs that make sense for it — the two scale-to-height families are video on
 | Scale 720p | Mkv, Mp4, Webm, Ogv, Avi | Height 720, width follows the source aspect ratio |
 | Scale 1080p | Mkv, Mp4, Webm, Ogv, Avi | Height 1080, width follows the source aspect ratio |
 | Tempo - Pitch | Mp3 (25% slower / faster, pitched ±1 semitone) | Speed without pitch, or pitch without speed |
+| Compress | Light, Balanced, Strong | Same format, smaller file — video, images and audio |
 
 The two scale-to-height families never upscale: a source already at or below the
 target is converted unchanged.
+
+**Compress** hands back a smaller file *of the same kind* — an .mkv stays an
+.mkv. The three levels name a quality, not a size, so they behave the same on a
+3-second clip and a 3-hour one. For a size, see below.
 
 Menus that can nest — GNOME's Nautilus, the macOS Finder submenu — show these as
 seven folders. Nemo and Dolphin can't nest, so they list the top-level presets
 plus a **More presets...** entry that opens the picker.
 
 All presets are customizable in the settings window or directly in `~/.config/fileconverter/settings.yaml`. When upgrading from an older version, missing default presets are added automatically on next launch (your customisations are preserved).
+
+## Compressing
+
+Two ways in, for two different questions.
+
+**"Just make it smaller."** Right-click → **File Converter → Compress → Light /
+Balanced / Strong**. Each level re-encodes at a fixed quality and keeps the
+format, so an .mkv comes back an .mkv. Works on video, images and audio.
+
+**"It has to fit in 25 MB."** Right-click → **File Converter → Compress
+(custom)...**, or `fileconverter --compress file.mkv`. Choose a target size in
+megabytes (per file, not for the batch), optionally cap the resolution and the
+audio bitrate, and the dialog tells you what that will actually cost before you
+commit:
+
+```
+Video about 1829 kbps, audio 128 kbps.
+```
+
+or, when the target is tight for the picture:
+
+```
+At that size the picture needs to be about 240p to stay watchable —
+pick it above, or leave it and accept a soft image.
+```
+
+A target size uses two-pass encoding, which is why it takes roughly twice as
+long as the quality levels. It stays on the software encoder even with GPU
+acceleration turned on: NVENC and VideoToolbox rate control is tuned for
+latency rather than for landing on a size.
+
+Lossless and uncompressed formats (wav, aiff, flac, bmp, tga) are deliberately
+not offered — re-encoding PCM as PCM saves nothing.
 
 ## Settings
 
