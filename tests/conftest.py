@@ -94,6 +94,56 @@ def sample_image(media_dir):
 
 
 @pytest.fixture(scope="session")
+def marked_image(media_dir):
+    """100x60 black PNG with a red block in the top-left corner.
+
+    Deliberately wider than it is tall, and marked in one corner only: both
+    the rotation direction and the aspect handling are visible in the result.
+    """
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "marked.png"
+    _ffmpeg("-f", "lavfi", "-i", "color=black:s=100x60:d=1",
+            "-vf", "drawbox=x=0:y=0:w=20:h=12:color=red:t=fill",
+            "-frames:v", "1", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
+def marked_video(media_dir):
+    """2s 640x360 clip, red block top-left, with audio.
+
+    640x360 is under 720p on purpose: the Scale 720p tests need a source the
+    "never upscale" rule applies to, and a separate tall source covers the
+    downscaling side.
+    """
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "marked.mp4"
+    _ffmpeg("-f", "lavfi", "-i", "color=black:s=640x360:d=2:r=15",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+            "-vf", "drawbox=x=0:y=0:w=120:h=70:color=red:t=fill",
+            "-shortest", "-c:v", "libx264", "-c:a", "aac",
+            "-pix_fmt", "yuv420p", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
+def tall_video(media_dir):
+    """2s 1920x1440 clip — 4:3, above 1080p.
+
+    4:3 rather than 16:9 so a "scale to 720p" that stretched to a fixed
+    1280x720 would be caught by the aspect-ratio assertion.
+    """
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "tall.mp4"
+    _ffmpeg("-f", "lavfi", "-i", "testsrc=size=1920x1440:rate=10:duration=2",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
 def sample_pdf2(media_dir):
     """A normal-sized 2-page PDF. Skips if the environment can't rasterize PDFs
     (ImageMagick/ghostscript resource limits)."""

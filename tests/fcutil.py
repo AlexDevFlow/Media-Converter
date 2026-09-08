@@ -133,6 +133,47 @@ def channels(path):
     return int(s[0]["channels"]) if s and "channels" in s[0] else None
 
 
+def marker_corner(path):
+    """Which corner ('TL'/'TR'/'BL'/'BR') holds the red marker, or None.
+
+    Rotation is a claim about where the picture ends up, and asserting on the
+    filter string would pass just as well with the direction inverted — which
+    is exactly the bug this guards. Decoding the first frame and finding the
+    marker tests the outcome instead.
+
+    Goes through ffmpeg's rawvideo output rather than ImageMagick so the same
+    helper works for a PNG and an MP4.
+    """
+    dims = video_dims(path)
+    if not dims:
+        return None
+    w, h = dims
+    out = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-frames:v", "1",
+         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+    )
+    raw = out.stdout
+    if len(raw) < w * h * 3:
+        return None
+
+    def is_red(x, y):
+        i = (y * w + x) * 3
+        r, g, b = raw[i], raw[i + 1], raw[i + 2]
+        # Generous thresholds: a lossy codec smears the block's colour.
+        return r > 120 and g < 90 and b < 90
+
+    # Sample a few pixels in from each edge — the outermost row picks up
+    # interpolation fringing from scaling and chroma subsampling.
+    inset = 3
+    corners = {
+        "TL": (inset, inset), "TR": (w - 1 - inset, inset),
+        "BL": (inset, h - 1 - inset), "BR": (w - 1 - inset, h - 1 - inset),
+    }
+    found = [name for name, (x, y) in corners.items() if is_red(x, y)]
+    return found[0] if len(found) == 1 else None
+
+
 def duration(path):
     """Container duration in seconds, or None when it isn't reported."""
     d = ffprobe_json(path).get("format", {}).get("duration")

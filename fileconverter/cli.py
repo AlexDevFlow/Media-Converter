@@ -42,11 +42,19 @@ def _parse_args() -> argparse.Namespace:
 
 
 # Presets that must be present for a build to be considered correctly bundled.
+# The foldered ones are here too: they are the entries most likely to be lost
+# to a YAML mistake, and losing them shows up only as a missing submenu.
 _REQUIRED_PRESETS = {
     "To Mp4", "To Mp3", "To Png", "To Pdf",
     "To Mp4 (H.265)", "To Mp4 (AV1)", "To Mov (ProRes)",
     "To Aiff", "To Wma", "To Ac3", "To M4a (Apple Lossless)",
     "To Jp2", "To Tga", "To Epub", "To Rtf", "To Txt", "To Html", "To Csv",
+    "Tempo - Pitch/To Mp3 (25% slower)", "Tempo - Pitch/To Mp3 (pitched +1st)",
+    "Rotate left/To Mp4", "Rotate left/To Png",
+    "Rotate right/To Mp4", "Rotate right/To Png",
+    "Scale 25%/To Mp4", "Scale 25%/To Png",
+    "Scale 75%/To Mp4", "Scale 75%/To Png",
+    "Scale 720p/To Mp4", "Scale 1080p/To Mp4",
 }
 
 

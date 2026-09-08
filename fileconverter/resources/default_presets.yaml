@@ -537,3 +537,539 @@ presets:
     input_types: *doc_sheet_inputs
     input_post_action: none
     output_template: "(p)(f)"
+
+  # ── Rotate left ──
+  # 90 degrees is clockwise for both `magick -rotate` and ffmpeg's transpose=1
+  # (measured in test_preset_families.py, not assumed), so left is 270 and right
+  # is 90. The Windows version stores the opposite numbers and rotates its images
+  # the other way from its videos; matching its numbers would import that bug.
+  - name: "Rotate left/To Mkv"
+    output_type: mkv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 270
+
+  - name: "Rotate left/To Mp4"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 270
+
+  - name: "Rotate left/To Mp4 (low quality)"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 20
+      video_encoding_speed: medium
+      audio_bitrate: 96
+      video_scale: 1.0
+      video_rotation: 270
+
+  - name: "Rotate left/To Webm"
+    output_type: webm
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 40
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 270
+
+  - name: "Rotate left/To Ogv"
+    output_type: ogv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 8
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 270
+
+  - name: "Rotate left/To Avi"
+    output_type: avi
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 27
+      audio_bitrate: 190
+      video_scale: 1.0
+      video_rotation: 270
+
+  - name: "Rotate left/To Png"
+    output_type: png
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_scale: 1.0
+      image_rotation: 270
+
+  - name: "Rotate left/To Webp"
+    output_type: webp
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 1.0
+      image_rotation: 270
+
+  - name: "Rotate left/To Jpg"
+    output_type: jpg
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 1.0
+      image_rotation: 270
+
+  # ── Rotate right ──
+  - name: "Rotate right/To Mkv"
+    output_type: mkv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 90
+
+  - name: "Rotate right/To Mp4"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 90
+
+  - name: "Rotate right/To Mp4 (low quality)"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 20
+      video_encoding_speed: medium
+      audio_bitrate: 96
+      video_scale: 1.0
+      video_rotation: 90
+
+  - name: "Rotate right/To Webm"
+    output_type: webm
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 40
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 90
+
+  - name: "Rotate right/To Ogv"
+    output_type: ogv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 8
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 90
+
+  - name: "Rotate right/To Avi"
+    output_type: avi
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 27
+      audio_bitrate: 190
+      video_scale: 1.0
+      video_rotation: 90
+
+  - name: "Rotate right/To Png"
+    output_type: png
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_scale: 1.0
+      image_rotation: 90
+
+  - name: "Rotate right/To Webp"
+    output_type: webp
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 1.0
+      image_rotation: 90
+
+  - name: "Rotate right/To Jpg"
+    output_type: jpg
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 1.0
+      image_rotation: 90
+
+  # ── Scale 25% ──
+  - name: "Scale 25%/To Mkv"
+    output_type: mkv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 0.25
+      video_rotation: 0
+
+  - name: "Scale 25%/To Mp4"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 0.25
+      video_rotation: 0
+
+  - name: "Scale 25%/To Webm"
+    output_type: webm
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 40
+      audio_bitrate: 160
+      video_scale: 0.25
+      video_rotation: 0
+
+  - name: "Scale 25%/To Ogv"
+    output_type: ogv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 8
+      audio_bitrate: 160
+      video_scale: 0.25
+      video_rotation: 0
+
+  - name: "Scale 25%/To Avi"
+    output_type: avi
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 27
+      audio_bitrate: 190
+      video_scale: 0.25
+      video_rotation: 0
+
+  - name: "Scale 25%/To Png"
+    output_type: png
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_scale: 0.25
+      image_rotation: 0
+
+  - name: "Scale 25%/To Webp"
+    output_type: webp
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 0.25
+      image_rotation: 0
+
+  - name: "Scale 25%/To Jpg"
+    output_type: jpg
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 0.25
+      image_rotation: 0
+
+  # ── Scale 75% ──
+  - name: "Scale 75%/To Mkv"
+    output_type: mkv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 0.75
+      video_rotation: 0
+
+  - name: "Scale 75%/To Mp4"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 0.75
+      video_rotation: 0
+
+  - name: "Scale 75%/To Webm"
+    output_type: webm
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 40
+      audio_bitrate: 160
+      video_scale: 0.75
+      video_rotation: 0
+
+  - name: "Scale 75%/To Ogv"
+    output_type: ogv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 8
+      audio_bitrate: 160
+      video_scale: 0.75
+      video_rotation: 0
+
+  - name: "Scale 75%/To Avi"
+    output_type: avi
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 27
+      audio_bitrate: 190
+      video_scale: 0.75
+      video_rotation: 0
+
+  - name: "Scale 75%/To Png"
+    output_type: png
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_scale: 0.75
+      image_rotation: 0
+
+  - name: "Scale 75%/To Webp"
+    output_type: webp
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 0.75
+      image_rotation: 0
+
+  - name: "Scale 75%/To Jpg"
+    output_type: jpg
+    input_types: *image_or_pdf
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      image_quality: 85
+      image_scale: 0.75
+      image_rotation: 0
+
+  # ── Scale 720p ──
+  # Absolute height, aspect ratio preserved, never upscaling — see _scale_to_height.
+  - name: "Scale 720p/To Mkv"
+    output_type: mkv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 720
+
+  - name: "Scale 720p/To Mp4"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 720
+
+  - name: "Scale 720p/To Webm"
+    output_type: webm
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 40
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 720
+
+  - name: "Scale 720p/To Ogv"
+    output_type: ogv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 8
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 720
+
+  - name: "Scale 720p/To Avi"
+    output_type: avi
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 27
+      audio_bitrate: 190
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 720
+
+  # ── Scale 1080p ──
+  - name: "Scale 1080p/To Mkv"
+    output_type: mkv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 1080
+
+  - name: "Scale 1080p/To Mp4"
+    output_type: mp4
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 30
+      video_encoding_speed: medium
+      audio_bitrate: 155
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 1080
+
+  - name: "Scale 1080p/To Webm"
+    output_type: webm
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 40
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 1080
+
+  - name: "Scale 1080p/To Ogv"
+    output_type: ogv
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 8
+      audio_bitrate: 160
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 1080
+
+  - name: "Scale 1080p/To Avi"
+    output_type: avi
+    input_types: *video_or_gif
+    input_post_action: none
+    output_template: "(p)(f)"
+    settings:
+      enable_audio: true
+      video_quality: 27
+      audio_bitrate: 190
+      video_scale: 1.0
+      video_rotation: 0
+      video_scale_to_height: 1080
+

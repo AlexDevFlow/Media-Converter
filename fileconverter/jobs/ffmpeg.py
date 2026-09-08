@@ -277,6 +277,26 @@ def probe_sample_rate(path: str):
         return None
 
 
+def probe_video_dims(path: str):
+    """(width, height) of the first video stream, or None when unreadable."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=width,height", "-of", "csv=p=0", path],
+            capture_output=True, text=True, timeout=30, env=system_env(),
+        )
+        if out.returncode != 0:
+            return None
+        w, h = out.stdout.strip().splitlines()[0].split(",")[:2]
+        w, h = int(w), int(h)
+        return (w, h) if w > 0 and h > 0 else None
+    except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+        return None
+
+
 def _atempo_chain(factor: float) -> list[str]:
     """`atempo` filters whose product is `factor`.
 
@@ -498,25 +518,70 @@ class FFmpegJob(ConversionJob):
             return 1.0
         return max(0.01, min(10.0, scale))
 
+    def _scale_to_height(self):
+        """Target (width, height) for `video_scale_to_height`, or None.
+
+        This is the "Scale 720p" knob, and it differs from video_scale in that
+        it names an absolute height rather than a ratio. Three decisions worth
+        stating, because the obvious `scale=1280:720` gets each of them wrong:
+
+        - The width follows the source's aspect ratio. A fixed 1280x720 stretches
+          anything that isn't 16:9 (4:3 footage, phone video) into distortion.
+        - A source already at or below the target is left alone. Upscaling 480p
+          to 720p invents no detail and only costs bitrate.
+        - The dimensions are worked out here, from a probe, instead of handed to
+          ffmpeg as a `min(720,ih)` expression: the expression form has to be
+          escaped differently per filter, and scale_cuda (used on the NVENC path)
+          does not accept the same syntax as scale. Two even integers work
+          everywhere.
+
+        Returns None when the probe fails, which leaves the normal scale path in
+        charge — the file is likely unreadable and ffmpeg will say so itself.
+        """
+        target = self.preset.get_setting_int("video_scale_to_height", 0)
+        if target <= 0:
+            return None
+        dims = probe_video_dims(self.input_path)
+        if not dims:
+            return None
+        src_w, src_h = dims
+        if src_h <= target:
+            return None
+        h = target - (target % 2)
+        w = int(round(src_w * h / src_h))
+        w -= w % 2
+        return (max(2, w), max(2, h))
+
     # --- Video transform filter args ---
     def _transform_args(self, hw_mode: str = "off", pin_format: str | None = "yuv420p") -> str:
         parts = []
         scale = self._scale_factor()
         out_type = self.preset.output_type
 
-        # Fixed precision, not %g: "{1.25:#.2g}" was "1.2", silently resizing
-        # to the wrong dimensions.
-        sf = f"{scale:.4f}"
-        if out_type in ("mp4", "mkv", "mov"):
-            if abs(scale - 1.0) < 0.005:
-                sf = "1"
+        # An absolute target height wins over the ratio: a preset naming "720p"
+        # is stating an outcome, and multiplying it by video_scale as well would
+        # mean neither setting delivers what it says.
+        fixed = self._scale_to_height()
+        if fixed:
+            w, h = fixed
             if hw_mode == "nvenc":
-                # CUDA scale filter includes format conversion
-                parts.append(f"scale_cuda=trunc(iw*{sf}/2)*2:trunc(ih*{sf}/2)*2:format=yuv420p")
+                parts.append(f"scale_cuda={w}:{h}:format=yuv420p")
             else:
-                parts.append(f"scale=trunc(iw*{sf}/2)*2:trunc(ih*{sf}/2)*2")
-        elif abs(scale - 1.0) >= 0.005:
-            parts.append(f"scale=iw*{sf}:ih*{sf}")
+                parts.append(f"scale={w}:{h}")
+        else:
+            # Fixed precision, not %g: "{1.25:#.2g}" was "1.2", silently resizing
+            # to the wrong dimensions.
+            sf = f"{scale:.4f}"
+            if out_type in ("mp4", "mkv", "mov"):
+                if abs(scale - 1.0) < 0.005:
+                    sf = "1"
+                if hw_mode == "nvenc":
+                    # CUDA scale filter includes format conversion
+                    parts.append(f"scale_cuda=trunc(iw*{sf}/2)*2:trunc(ih*{sf}/2)*2:format=yuv420p")
+                else:
+                    parts.append(f"scale=trunc(iw*{sf}/2)*2:trunc(ih*{sf}/2)*2")
+            elif abs(scale - 1.0) >= 0.005:
+                parts.append(f"scale=iw*{sf}:ih*{sf}")
 
         # Any angle, not just 90/180/270. A natural value like -90 ("rotate
         # counterclockwise") or 45 used to be silently ignored — while the
