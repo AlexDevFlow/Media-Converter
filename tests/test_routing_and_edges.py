@@ -234,3 +234,31 @@ def test_load_settings_appends_new_presets(tmp_path, monkeypatch):
     names = {p.name for p in settings.presets}
     for expected in ["To Mp4 (H.265)", "To Epub", "To Aiff", "To Jp2", "To Csv"]:
         assert expected in names, f"{expected} not merged in"
+
+
+# --- What the release binary has to carry ------------------------------------
+
+def test_every_lazily_imported_module_exists():
+    """The self-check's list is only worth anything if the names in it are
+    real. A typo there would pass on every machine and prove nothing."""
+    import importlib.util
+
+    from fileconverter.cli import _LAZY_MODULES
+
+    for name in _LAZY_MODULES:
+        assert importlib.util.find_spec(name) is not None, name
+
+
+def test_the_list_covers_every_window_module():
+    """A window module reached only from inside a function, and not on this
+    list, is one that can go missing from a release binary without anything
+    failing until a user clicks the menu entry that needs it."""
+    import pkgutil
+
+    import fileconverter.ui
+    from fileconverter.cli import _LAZY_MODULES
+
+    on_disk = {f"fileconverter.ui.{m.name}"
+               for m in pkgutil.iter_modules(fileconverter.ui.__path__)
+               if m.name.endswith(("_window", "_window_tk", "picker", "picker_tk"))}
+    assert on_disk <= set(_LAZY_MODULES), on_disk - set(_LAZY_MODULES)

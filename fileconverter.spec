@@ -79,10 +79,21 @@ a = Analysis(
         # Sanitises the environment of external tool subprocesses so they
         # don't inherit the bundle's LD_LIBRARY_PATH (GH #6).
         'fileconverter.jobs.proc',
+        'fileconverter.compress',
         'fileconverter.ui',
+        # Every window module, including the tkinter fallbacks and the picker.
+        # These are imported from inside functions; PyInstaller does find those,
+        # but listing them makes it certain rather than incidental, and
+        # --self-check now fails the build if any of them is absent.
+        'fileconverter.ui.picker',
         'fileconverter.ui.progress_window',
+        'fileconverter.ui.progress_window_tk',
         'fileconverter.ui.preset_picker',
+        'fileconverter.ui.preset_picker_tk',
         'fileconverter.ui.settings_window',
+        'fileconverter.ui.settings_window_tk',
+        'fileconverter.ui.compress_window',
+        'fileconverter.ui.compress_window_tk',
         'fileconverter.integration',
         'fileconverter.integration.install',
         'fileconverter.integration.nautilus_extension',

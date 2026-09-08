@@ -68,9 +68,49 @@ _REQUIRED_PRESETS = {
 }
 
 
+# Modules nothing imports at start-up — they are reached from inside a function
+# when a window is opened or a file is picked. PyInstaller finds nested imports
+# by scanning bytecode, so they do get bundled, but nothing in the build proves
+# it: a module that went missing would work in every source install and raise
+# ImportError the first time a user of the release binary clicked the menu
+# entry that needs it. Checking them here is what makes that a build failure.
+_LAZY_MODULES = (
+    "fileconverter.compress",
+    "fileconverter.ui.picker",
+    "fileconverter.ui.preset_picker",
+    "fileconverter.ui.preset_picker_tk",
+    "fileconverter.ui.progress_window",
+    "fileconverter.ui.progress_window_tk",
+    "fileconverter.ui.settings_window",
+    "fileconverter.ui.settings_window_tk",
+    "fileconverter.ui.compress_window",
+    "fileconverter.ui.compress_window_tk",
+)
+
+
+def _missing_lazy_modules() -> list[str]:
+    """Which of the above are not in the bundle.
+
+    find_spec rather than import: importing them pulls in GTK or tkinter, and
+    this has to run on a headless CI box where neither may be usable. A spec
+    is enough to prove the module travelled with the binary.
+    """
+    import importlib.util
+
+    missing = []
+    for name in _LAZY_MODULES:
+        try:
+            if importlib.util.find_spec(name) is None:
+                missing.append(name)
+        except (ImportError, ValueError):
+            missing.append(name)
+    return missing
+
+
 def _self_check() -> None:
     """Load settings (which loads the bundled default presets) and confirm the
-    expected presets are present. Exits non-zero on a bundling regression.
+    expected presets and the lazily-imported modules are present. Exits
+    non-zero on a bundling regression.
 
     Deliberately avoids GTK and ffmpeg so it runs in a headless CI runner."""
     settings = load_settings()
@@ -80,7 +120,12 @@ def _self_check() -> None:
     if missing:
         print(f"self-check FAILED — missing presets: {missing}", file=sys.stderr)
         sys.exit(1)
-    print("self-check OK")
+
+    absent = _missing_lazy_modules()
+    if absent:
+        print(f"self-check FAILED — modules not bundled: {absent}", file=sys.stderr)
+        sys.exit(1)
+    print(f"self-check OK ({len(_LAZY_MODULES)} lazily-imported modules present)")
 
 
 def _export_presets(path: str) -> None:
