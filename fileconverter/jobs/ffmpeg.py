@@ -4,6 +4,7 @@ from __future__ import annotations
 import glob
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -232,6 +233,26 @@ _AUDIO_ONLY_OUTPUTS = {"aac", "ac3", "aiff", "flac", "m4a", "mp3", "ogg",
                        "opus", "wav", "wma"}
 
 
+def _split_custom_command(cmd: str) -> list[str]:
+    """Split a user-written ffmpeg argument string into argv items.
+
+    Quoting is not decoration here: a filter argument is conventionally written
+    `-filter:a "atempo=0.75"`, and a naive whitespace split keeps the quotes as
+    part of the token, which ffmpeg rejects with "Error parsing filterchain".
+    shlex applies the shell's own quoting rules without a shell.
+
+    An unbalanced quote is a typo in a config field, not a crash: fall back to
+    the whitespace split so the conversion still runs (and fails on its own
+    terms) rather than taking the whole batch down with a ValueError.
+    """
+    if not isinstance(cmd, str):
+        return []
+    try:
+        return shlex.split(cmd)
+    except ValueError:
+        return cmd.split()
+
+
 def has_audio_stream(path: str):
     """True / False, or None when we can't tell (no ffprobe, probe failed).
 
@@ -302,7 +323,8 @@ class FFmpegJob(ConversionJob):
         if custom_enabled:
             custom_cmd = preset.get_setting("ffmpeg_custom_command", "")
             if custom_cmd:
-                args = base + ["-i", self.input_path] + custom_cmd.split() + [self.output_path]
+                args = base + ["-i", self.input_path] + _split_custom_command(custom_cmd)
+                args += [self.output_path]
                 self._passes.append(_FFmpegPass(_("Conversion"), args))
                 return
 
