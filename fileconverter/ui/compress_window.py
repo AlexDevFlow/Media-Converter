@@ -9,10 +9,7 @@ dialog can close.
 
 from __future__ import annotations
 
-import json
 import os
-import subprocess
-import sys
 
 import gi
 
@@ -20,7 +17,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
 from fileconverter.compress import (  # noqa: E402
-    LEVELS, build_preset, find_fileconverter, plan_for_target_size, probe_files,
+    LEVELS, build_preset, plan_for_target_size, probe_files, spawn_conversion,
 )
 from fileconverter.i18n import _  # noqa: E402
 
@@ -186,6 +183,26 @@ class CompressWindow(Gtk.ApplicationWindow):
         dialog.set_detail(message)
         dialog.show(self)
 
+    def _presets_for(self, files: list[dict], target_mb) -> list:
+        """One preset per file.
+
+        They differ: a size target hands every file a different bitrate,
+        because the one that lands a 30-second clip on 25 MB is not the one
+        that lands a 10-minute clip there.
+
+        The target is passed in rather than read back off the widget. Reading
+        it here ignored the mode — the size box keeps its value while "by
+        quality" is selected, so a quality compression quietly became a 25 MB
+        one, and on a file already smaller than that it stopped at an error
+        dialog instead of converting.
+        """
+        return [build_preset(level=self._level(), target_mb=target_mb,
+                             max_height=self._max_height(),
+                             audio_kbps=self._audio_kbps(),
+                             duration_s=f["duration"] or None,
+                             input_path=f["path"])
+                for f in files]
+
     def _on_go(self, *_args) -> None:
         target = self._target_mb()
         todo = [f for f in self.files if target is None or f["size_mb"] > target]
@@ -193,24 +210,12 @@ class CompressWindow(Gtk.ApplicationWindow):
             self._error(_("Every selected file is already smaller than that."))
             return
 
-        fc = find_fileconverter()
-        for f in todo:
-            try:
-                preset = build_preset(
-                    level=self._level(), target_mb=target,
-                    max_height=self._max_height(),
-                    audio_kbps=self._audio_kbps(),
-                    duration_s=f["duration"] or None,
-                    input_path=f["path"])
-            except ValueError as e:
-                self._error(str(e))
-                return
-            # One process per file: the bitrate that lands a 30-second clip on
-            # 25 MB is not the one that lands a 10-minute clip there.
-            cmd = ([fc] if fc else [sys.executable, "-m", "fileconverter"])
-            subprocess.Popen(
-                cmd + ["--preset-json", json.dumps(preset.to_dict()), f["path"]],
-                start_new_session=True)
+        try:
+            presets = self._presets_for(todo, target)
+        except ValueError as e:
+            self._error(str(e))
+            return
+        spawn_conversion(presets, [f["path"] for f in todo])
         self.close()
 
 

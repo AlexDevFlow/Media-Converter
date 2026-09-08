@@ -270,3 +270,25 @@ def probe_files(paths: list[str]) -> list[dict]:
             "height": dims[1] if dims else 0,
         })
     return out
+
+
+def spawn_conversion(presets: list, paths: list) -> None:
+    """Hand a batch to one fresh converter process.
+
+    One process, not one per file. Per-file presets travel as a JSON list
+    matched to the file list, because the alternative — a process each — puts a
+    progress window per file on screen and runs them all at once, ignoring the
+    max_simultaneous_conversions the user set.
+    """
+    import json
+    import subprocess
+    import sys
+
+    if not presets or len(presets) != len(paths):
+        raise ValueError("a preset per file is required")
+
+    payload = json.dumps([p.to_dict() for p in presets])
+    fc = find_fileconverter()
+    cmd = [fc] if fc else [sys.executable, "-m", "fileconverter"]
+    subprocess.Popen(cmd + ["--preset-json", payload] + list(paths),
+                     start_new_session=True)

@@ -310,14 +310,30 @@ def main() -> None:
 
     settings = load_settings()
     preset = None
+    per_file_presets = None
     if args.preset_json:
-        # A preset that exists for one conversion and is never saved — what
-        # the compression dialog builds after the user has chosen a size.
+        # Presets that exist for one conversion and are never saved — what the
+        # compression dialog builds after the user has chosen a size. A list is
+        # accepted alongside a single object because a size target gives every
+        # file a different bitrate: the alternative was one process per file,
+        # which puts a progress window per file on screen and runs them all at
+        # once regardless of max_simultaneous_conversions.
         import json
 
         from fileconverter.presets import ConversionPreset
         try:
-            preset = ConversionPreset.from_dict(json.loads(args.preset_json))
+            data = json.loads(args.preset_json)
+            if isinstance(data, list):
+                per_file_presets = [ConversionPreset.from_dict(d) for d in data]
+                if len(per_file_presets) != len(files):
+                    print(_("Error: --preset-json has {presets} presets for "
+                            "{files} files.").format(presets=len(per_file_presets),
+                                                     files=len(files)),
+                          file=sys.stderr)
+                    sys.exit(1)
+                preset = per_file_presets[0]
+            else:
+                preset = ConversionPreset.from_dict(data)
         except (ValueError, TypeError, KeyError) as e:
             print(_("Error: --preset-json is not a valid preset: {error}")
                   .format(error=e), file=sys.stderr)
@@ -341,7 +357,11 @@ def main() -> None:
     if args.verbose and hw_accel != "off":
         print(_("Hardware acceleration: {mode}").format(mode=hw_accel), file=sys.stderr)
 
-    jobs = [create_job(preset, f, hw_accel=hw_accel) for f in files]
+    if per_file_presets:
+        jobs = [create_job(p, f, hw_accel=hw_accel)
+                for p, f in zip(per_file_presets, files)]
+    else:
+        jobs = [create_job(preset, f, hw_accel=hw_accel) for f in files]
 
     from fileconverter.ui import UINotAvailable, run_with_progress_auto
     try:

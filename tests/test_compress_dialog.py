@@ -26,18 +26,28 @@ pytestmark = pytest.mark.skipif(
 
 
 @pytest.fixture
-def window(detailed_video):
+def window(detailed_video, monkeypatch):
     from fileconverter import i18n
     from fileconverter.compress import probe_files
-    from fileconverter.ui.compress_window_tk import CompressWindow
+    from fileconverter.ui import compress_window_tk as mod
 
     i18n.init("en_US")
+
+    # A modal waits for a click that is never coming, so the suite would hang
+    # rather than fail. Record them instead — a test that trips one wants to
+    # know it did.
+    shown = []
+    for name in ("showinfo", "showerror", "showwarning"):
+        monkeypatch.setattr(mod.messagebox, name,
+                            lambda *a, _n=name, **k: shown.append((_n, a)))
+
     try:
         root = tk.Tk()
     except tk.TclError as e:
         pytest.skip(f"no display: {e}")
     root.withdraw()
-    win = CompressWindow(root, probe_files([detailed_video]))
+    win = mod.CompressWindow(root, probe_files([detailed_video]))
+    win.shown_dialogs = shown
     yield win
     root.destroy()
 
@@ -153,3 +163,119 @@ def test_a_malformed_preset_json_is_refused_with_a_message(tmp_path, detailed_vi
         capture_output=True, text=True, env=env, timeout=60)
     assert result.returncode != 0
     assert "preset-json" in result.stderr
+
+
+def test_quality_mode_ignores_whatever_is_in_the_size_box(window):
+    """The size box keeps its value while "by quality" is selected. Reading it
+    anyway turned a quality compression into a 25 MB one — and on a file
+    already smaller than that, into an error dialog instead of a conversion."""
+    from fileconverter.ui import compress_window_tk as mod
+
+    calls = []
+    mod_spawn = mod.spawn_conversion
+    try:
+        mod.spawn_conversion = lambda presets, paths: calls.append(presets)
+        window.mode.set("quality")
+        window.target.set("25")
+        window._refresh()
+        window.root = type("X", (), {"destroy": lambda s: None})()
+        window._on_go()
+    finally:
+        mod.spawn_conversion = mod_spawn
+
+    assert calls, f"nothing was converted; dialogs shown: {window.shown_dialogs}"
+    assert window.shown_dialogs == []
+    for preset in calls[0]:
+        assert "video_bitrate" not in preset.settings
+
+
+# --- One process, not one per file -------------------------------------------
+
+def test_a_batch_goes_to_a_single_converter_process(window, monkeypatch):
+    """One Popen for the selection, not one per file.
+
+    A process each puts a progress window per file on screen, and each one
+    sizes its own thread pool from max_simultaneous_conversions — so ten files
+    ran ten at a time no matter what that setting said.
+    """
+    from fileconverter.ui import compress_window_tk as mod
+
+    calls = []
+    monkeypatch.setattr(mod, "spawn_conversion",
+                        lambda presets, paths: calls.append((presets, paths)))
+    monkeypatch.setattr(window, "root", type("X", (), {"destroy": lambda s: None})())
+
+    window.files = window.files * 5          # pretend five were selected
+    window._on_go()
+
+    assert len(calls) == 1
+    presets, paths = calls[0]
+    assert len(paths) == 5
+    assert len(presets) == len(paths), "a preset per file, matched by position"
+
+
+def test_a_size_target_gives_each_file_its_own_bitrate(window, monkeypatch):
+    """The bitrate that lands a 30-second clip on 25 MB is not the one that
+    lands a 10-minute clip there, so the presets must not be shared."""
+    from fileconverter.ui import compress_window_tk as mod
+
+    calls = []
+    monkeypatch.setattr(mod, "spawn_conversion",
+                        lambda presets, paths: calls.append((presets, paths)))
+    monkeypatch.setattr(window, "root", type("X", (), {"destroy": lambda s: None})())
+
+    short, long = dict(window.files[0]), dict(window.files[0])
+    long["duration"] = short["duration"] * 10
+    window.files = [short, long]
+    window.mode.set("size")
+    window.target.set("1")
+    window._refresh()
+    window._on_go()
+
+    presets, _paths = calls[0]
+    rates = [p.get_setting_int("video_bitrate") for p in presets]
+    assert rates[0] > rates[1], rates
+
+
+def test_the_cli_accepts_one_preset_per_file(tmp_path, detailed_video):
+    """The other half of the same fix: a list of presets has to survive the
+    trip through the command line and land on the right file."""
+    from fileconverter.compress import build_preset
+
+    a = tmp_path / "a.mkv"
+    b = tmp_path / "b.mkv"
+    shutil.copy(detailed_video, a)
+    shutil.copy(detailed_video, b)
+
+    presets = [build_preset(level="light", input_path=str(a)),
+               build_preset(level="strong", input_path=str(b))]
+    env = dict(os.environ, PYTHONPATH=os.getcwd())
+    result = subprocess.run(
+        [sys.executable, "-m", "fileconverter", "--preset-json",
+         json.dumps([p.to_dict() for p in presets]), str(a), str(b)],
+        capture_output=True, text=True, env=env, timeout=300)
+
+    assert result.returncode == 0, result.stderr
+    made = sorted(f for f in os.listdir(tmp_path) if f not in ("a.mkv", "b.mkv"))
+    assert len(made) == 2, made
+    # Light on a, Strong on b — so a's output must be the bigger one.
+    sizes = {f.split()[0]: os.path.getsize(tmp_path / f) for f in made}
+    assert sizes["a"] > sizes["b"], sizes
+
+
+def test_a_preset_list_of_the_wrong_length_is_refused(tmp_path, detailed_video):
+    """Silently pairing two presets with three files would compress the third
+    with whatever happened to be first."""
+    from fileconverter.compress import build_preset
+
+    a = tmp_path / "a.mkv"
+    shutil.copy(detailed_video, a)
+    presets = [build_preset(level="light", input_path=str(a))] * 2
+    env = dict(os.environ, PYTHONPATH=os.getcwd())
+    result = subprocess.run(
+        [sys.executable, "-m", "fileconverter", "--preset-json",
+         json.dumps([p.to_dict() for p in presets]), str(a)],
+        capture_output=True, text=True, env=env, timeout=60)
+
+    assert result.returncode != 0
+    assert "2" in result.stderr and "1" in result.stderr
