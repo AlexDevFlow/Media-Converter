@@ -277,6 +277,49 @@ def probe_sample_rate(path: str):
         return None
 
 
+def probe_duration(path: str):
+    """Duration in seconds, or None when it can't be read.
+
+    Read from the container rather than by decoding: a target-size compression
+    needs this before it can start, and decoding a two-hour film to find out
+    how long it is would cost more than the encode.
+    """
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries", "format=duration",
+             "-of", "csv=p=0", path],
+            capture_output=True, text=True, timeout=30, env=system_env(),
+        )
+        if out.returncode != 0:
+            return None
+        value = float(out.stdout.strip().splitlines()[0])
+        return value if value > 0 else None
+    except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+        return None
+
+
+def probe_bitrate(path: str):
+    """The file's overall bitrate in kbps, or None when it isn't reported."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries", "format=bit_rate",
+             "-of", "csv=p=0", path],
+            capture_output=True, text=True, timeout=30, env=system_env(),
+        )
+        if out.returncode != 0:
+            return None
+        value = int(out.stdout.strip().splitlines()[0])
+        return value // 1000 if value > 0 else None
+    except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+        return None
+
+
 def probe_video_dims(path: str):
     """(width, height) of the first video stream, or None when unreadable."""
     ffprobe = shutil.which("ffprobe")
@@ -362,6 +405,10 @@ class _FFmpegPass:
     name: str
     arguments: list[str]
     file_to_delete: str = ""
+    # x264 does not write the file it was given: it writes "<name>-0.log" and
+    # "<name>-0.log.mbtree", and the count depends on the thread setup. A glob
+    # is the only honest way to name what has to be cleaned up afterwards.
+    glob_to_delete: str = ""
 
 
 class FFmpegJob(ConversionJob):
@@ -870,9 +917,63 @@ class FFmpegJob(ConversionJob):
             # Software encoding (default, always works)
             codec_args = ["-c:v", sw_codec, "-preset", speed, "-crf", str(crf)]
 
+        # A target bitrate means the caller asked for a file of a given size,
+        # and that is a different job from a given quality: the encoder has to
+        # be told how many bits it may spend, and it spends them well only if
+        # it has already seen the whole file. Hence two passes.
+        #
+        # Deliberately on the software encoder even when hardware acceleration
+        # is on. NVENC and VideoToolbox rate control is tuned for latency, not
+        # for landing on a size, and a "compress to 25 MB" that returns 34 MB
+        # is a broken promise — where "encoded a bit slower" is not.
+        target_kbps = self.preset.get_setting_int("video_bitrate", 0)
+        if target_kbps > 0:
+            # CBR audio, not the VBR the quality path uses: the size budget was
+            # split between video and audio on the assumption that audio costs
+            # `bitrate` kbps, and a VBR encoder that decides to spend half of
+            # that makes the whole arithmetic a guess — the output lands well
+            # under the target and the picture paid for it.
+            cbr_audio = ["-an"]
+            if self.preset.get_setting_bool("enable_audio", True):
+                cbr_audio = ["-c:a", "aac", "-b:a", f"{bitrate}k"]
+            self._two_pass_h26x(base, sw_codec, speed, target_kbps, tag, cbr_audio)
+            return
+
         args = (base + hw_input_args + ["-i", self.input_path]
                 + codec_args + tag + audio + vf + [self.output_path])
         self._passes.append(_FFmpegPass(_("Conversion"), args))
+
+    def _two_pass_h26x(self, base: list[str], codec: str, speed: str,
+                       kbps: int, tag: list[str], audio: list[str]) -> None:
+        """Two-pass encode at a fixed video bitrate.
+
+        The analysis pass writes no file and encodes no audio — it only needs
+        the picture — so it is much faster than the second, and pointing it at
+        /dev/null keeps it from producing an output the caller would have to
+        clean up. The scale/rotate filters do go on both passes: pass one is
+        measuring the frames pass two will encode, and measuring different
+        ones makes its statistics a guess.
+        """
+        # Beside the output, not in the input's directory: the input may sit on
+        # a read-only volume or a network share, and the output directory is
+        # already known writable because we are about to write there.
+        logfile = os.path.join(
+            os.path.dirname(self.output_path) or ".",
+            f".fileconverter-{os.getpid()}-{id(self)}")
+
+        transform = self._transform_args(hw_mode="off")
+        vf = ["-vf", transform] if transform else []
+        common = ["-c:v", codec, "-preset", speed, "-b:v", f"{kbps}k",
+                  "-passlogfile", logfile]
+
+        first = (base + ["-i", self.input_path] + common
+                 + ["-pass", "1", "-an", "-f", "null"] + vf + [os.devnull])
+        self._passes.append(_FFmpegPass(_("Analyzing"), first))
+
+        second = (base + ["-i", self.input_path] + common + ["-pass", "2"]
+                  + tag + audio + vf + [self.output_path])
+        self._passes.append(_FFmpegPass(_("Conversion"), second,
+                                        glob_to_delete=logfile + "*"))
 
     def _build_av1(self, base: list[str]) -> None:
         """AV1 via SVT-AV1 (software). Royalty-free, smaller than H.265."""
@@ -985,6 +1086,7 @@ class FFmpegJob(ConversionJob):
     def _run_passes(self) -> None:
         ffmpeg = self._find_ffmpeg()
         files_to_clean = [p.file_to_delete for p in self._passes if p.file_to_delete]
+        globs_to_clean = [p.glob_to_delete for p in self._passes if p.glob_to_delete]
         try:
             for i, p in enumerate(self._passes):
                 if self.cancel_requested:
@@ -1029,6 +1131,11 @@ class FFmpegJob(ConversionJob):
                     err = "\n".join(last_lines)
                     raise RuntimeError(f"ffmpeg exited with code {proc.returncode}: {err}")
         finally:
+            # Expanded here, not up front: the pass-log files are written by
+            # the run we are cleaning up after, so there is nothing to match
+            # until it has happened.
+            for g in globs_to_clean:
+                files_to_clean += glob.glob(g)
             for f in files_to_clean:
                 if os.path.exists(f):
                     os.remove(f)

@@ -189,6 +189,24 @@ def heavy_video(media_dir):
 
 
 @pytest.fixture(scope="session")
+def detailed_video(media_dir):
+    """6s 640x360 of testsrc2 — noisy enough to actually cost bits.
+
+    testsrc is a flat pattern that x264 encodes to almost nothing whatever
+    bitrate it is given, so a size-target test against it measures the encoder
+    declining to spend its budget rather than the budget being right.
+    """
+    if not fcutil.HAS_FFMPEG:
+        pytest.skip("ffmpeg not available")
+    path = media_dir / "detailed.mkv"
+    _ffmpeg("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=6",
+            "-f", "lavfi", "-i", "sine=d=6",
+            "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-shortest", str(path))
+    return str(path)
+
+
+@pytest.fixture(scope="session")
 def heavy_image(media_dir):
     """1600x1200 JPEG at maximum quality — room to compress."""
     if not fcutil.HAS_FFMPEG:
