@@ -247,8 +247,16 @@ def sample_pdf2(media_dir):
     pdf = media_dir / "two.pdf"
     # Set density so the PDF page size is sane (raw lavfi PNGs have density 1,
     # which would make a 200-inch page that blows past ImageMagick's limits).
-    subprocess.run([convert, "-density", "96", "-units", "PixelsPerInch",
-                    str(a), str(b), "-density", "96", str(pdf)], check=True)
+    #
+    # No check=True: an ImageMagick policy that refuses PDF fails here, one
+    # line above the skip that anticipates exactly that. Raising would error
+    # the tests instead of skipping them — and now that the suite gates the
+    # release build, error the release too.
+    made = subprocess.run([convert, "-density", "96", "-units", "PixelsPerInch",
+                           str(a), str(b), "-density", "96", str(pdf)],
+                          capture_output=True, text=True)
+    if made.returncode != 0 or not pdf.exists():
+        pytest.skip("environment cannot write PDF (ImageMagick/ghostscript policy)")
     probe = media_dir / "_probe.png"
     r = subprocess.run([convert, "-density", "150", f"{pdf}[0]", str(probe)],
                        capture_output=True, text=True)

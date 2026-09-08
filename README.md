@@ -292,7 +292,7 @@ so the presets that differ aren't buried under the ones that didn't.
 
 ### Preset families
 
-Seven groups that apply a transformation and then convert. Each one covers the
+Eight groups that apply a transformation and then convert. Each one covers the
 outputs that make sense for it — the two scale-to-height families are video only.
 
 | Family | Members | What it does |
@@ -314,7 +314,7 @@ target is converted unchanged.
 3-second clip and a 3-hour one. For a size, see below.
 
 Menus that can nest — GNOME's Nautilus, the macOS Finder submenu — show these as
-seven folders. Nemo and Dolphin can't nest, so they list the top-level presets
+eight folders. Nemo and Dolphin can't nest, so they list the top-level presets
 plus a **More presets...** entry that opens the picker.
 
 All presets are customizable in the settings window or directly in `~/.config/fileconverter/settings.yaml`. When upgrading from an older version, missing default presets are added automatically on next launch (your customisations are preserved).
@@ -420,11 +420,36 @@ Default template is `(p)(f)` (same folder, same name, new extension). If the out
 
 ## Languages
 
-The UI is available in 29 languages. On first launch it picks your system language automatically; you can override it from **Settings → Language** (the setting is saved in `~/.config/fileconverter/settings.yaml` and the window rebuilds instantly in the new language).
+The UI ships catalogues for 29 languages. On first launch it picks your system language automatically; you can override it from **Settings → Language** (the setting is saved in `~/.config/fileconverter/settings.yaml` and the window rebuilds instantly in the new language).
+
+Coverage varies as of v1.5.0: Italian and English are complete, the other 27 are around 58% and fall back to English for the rest — mostly the compression dialog, which is new. Contributions very welcome.
 
 Shipped locales: Arabic, Chinese (Simplified & Traditional), Czech, Dutch, English, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Persian, Polish, Portuguese (Brazil & Portugal), Romanian, Russian, Serbian (Cyrillic & Latin), Spanish, Swedish, Thai, Turkish, Ukrainian, Vietnamese.
 
-To add or update a translation, edit [`locales/build.py`](locales/build.py) and run `python3 locales/build.py`. That regenerates each `.po` and compiles `.mo` catalogs into `locales/<lang>/LC_MESSAGES/`.
+To add or update a translation, edit the `.po` file for your language in
+[fileconverter/locales/](fileconverter/locales/) — fill in the empty `msgstr`
+entries — then compile it:
+
+```bash
+msgfmt -o fileconverter/locales/<lang>/LC_MESSAGES/fileconverter.mo \
+          fileconverter/locales/<lang>/LC_MESSAGES/fileconverter.po
+```
+
+Placeholders in curly braces (`{path}`, `{count}`, …) must survive verbatim:
+they are substituted at runtime with `str.format`.
+
+If you have changed user-facing strings in the code, refresh the template and
+merge it into every language first:
+
+```bash
+find fileconverter -name '*.py' | sort > /tmp/pyfiles
+xgettext --from-code=UTF-8 --language=Python --keyword=_ \
+         --output=fileconverter/locales/fileconverter.pot --files-from=/tmp/pyfiles
+for po in fileconverter/locales/*/LC_MESSAGES/fileconverter.po; do
+    msgmerge --quiet --update --backup=none --no-fuzzy-matching "$po" \
+             fileconverter/locales/fileconverter.pot
+done
+```
 
 ## Video codecs
 

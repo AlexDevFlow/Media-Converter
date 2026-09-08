@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fileconverter 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/AlexDevFlow/Media-Converter/issues\n"
-"POT-Creation-Date: 2026-09-08 15:33+0200\n"
+"POT-Creation-Date: 2026-09-08 16:43+0200\n"
 "PO-Revision-Date: 2026-04-17 00:00+0000\n"
 "Last-Translator: File Converter project\n"
 "Language-Team: it_IT\n"
@@ -14,175 +14,193 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: fileconverter/cli.py:92
+#: fileconverter/cli.py:137
 #, python-brace-format
 msgid "Could not export presets: {error}"
 msgstr "Impossibile esportare i preset: {error}"
 
-#: fileconverter/cli.py:94
+#: fileconverter/cli.py:139
 #, python-brace-format
 msgid "Exported {count} presets to {path}"
 msgstr "Esportati {count} preset in {path}"
 
-#: fileconverter/cli.py:102
+#: fileconverter/cli.py:147
 #, python-brace-format
 msgid "{names} and {count} more"
 msgstr "{names} e altri {count}"
 
-#: fileconverter/cli.py:111
+#: fileconverter/cli.py:156
 #, python-brace-format
 msgid "Could not import presets: {error}"
 msgstr "Impossibile importare i preset: {error}"
 
-#: fileconverter/cli.py:114
+#: fileconverter/cli.py:159
 #, python-brace-format
 msgid "Added {count}: {names}"
 msgstr "Aggiunti {count}: {names}"
 
-#: fileconverter/cli.py:117
+#: fileconverter/cli.py:162
 #, python-brace-format
 msgid "Replaced {count}: {names}"
 msgstr "Sostituiti {count}: {names}"
 
-#: fileconverter/cli.py:122
+#: fileconverter/cli.py:167
 #, python-brace-format
 msgid "Already identical: {count}"
 msgstr "Già identici: {count}"
 
-#: fileconverter/cli.py:124
+#: fileconverter/cli.py:169
 msgid "Nothing to import — those presets are already in your settings."
 msgstr "Niente da importare: quei preset sono già nelle tue impostazioni."
 
-#: fileconverter/cli.py:138
+#: fileconverter/cli.py:183
 #, python-brace-format
 msgid "Error reading input file list: {error}"
 msgstr "Errore nella lettura dell'elenco di file: {error}"
 
-#: fileconverter/cli.py:165 fileconverter/cli.py:374
+#: fileconverter/cli.py:210 fileconverter/cli.py:449
 #, python-brace-format
 msgid "FAILED: {name} — {error}"
 msgstr "FALLITO: {name} — {error}"
 
-#: fileconverter/cli.py:170 fileconverter/cli.py:189
+#: fileconverter/cli.py:215 fileconverter/cli.py:234
 #, python-brace-format
 msgid "Done: {name} → {path}"
 msgstr "Fatto: {name} → {path}"
 
-#: fileconverter/cli.py:183 fileconverter/ui/native_ui.py:159
+#: fileconverter/cli.py:228 fileconverter/ui/native_ui.py:159
 #: fileconverter/ui/progress_window.py:204
 #: fileconverter/ui/progress_window_tk.py:208
 #, python-brace-format
 msgid "{done}/{total} completed, {failed} failed"
 msgstr "{done}/{total} completati, {failed} falliti"
 
-#: fileconverter/cli.py:194 fileconverter/ui/native_ui.py:161
+#: fileconverter/cli.py:239 fileconverter/ui/native_ui.py:161
 #: fileconverter/ui/progress_window.py:206
 #: fileconverter/ui/progress_window_tk.py:210
 #, python-brace-format
 msgid "{done}/{total} completed"
 msgstr "{done}/{total} completati"
 
-#: fileconverter/cli.py:243
+#: fileconverter/cli.py:288
 msgid "A GUI toolkit (GTK 4 or tkinter) is required for the settings window."
 msgstr ""
 "Per la finestra delle impostazioni serve un toolkit grafico (GTK 4 o "
 "tkinter)."
 
-#: fileconverter/cli.py:254 fileconverter/cli.py:268 fileconverter/cli.py:303
+#: fileconverter/cli.py:299 fileconverter/cli.py:313 fileconverter/cli.py:348
 msgid "Error: no input files specified."
 msgstr "Errore: nessun file di input specificato."
 
-#: fileconverter/cli.py:260
+#: fileconverter/cli.py:305
 msgid ""
 "A GUI toolkit (GTK 4 or tkinter) is required for the compression dialog."
-msgstr "Per il dialogo di compressione serve un toolkit grafico (GTK 4 o tkinter)."
+msgstr ""
+"Per il dialogo di compressione serve un toolkit grafico (GTK 4 o tkinter)."
 
-#: fileconverter/cli.py:279
+#: fileconverter/cli.py:324
 msgid "File Converter is not set up yet. Running setup..."
 msgstr "File Converter non è ancora configurato. Avvio dell'installazione..."
 
-#: fileconverter/cli.py:287
+#: fileconverter/cli.py:332
 msgid "Usage:"
 msgstr "Uso:"
 
-#: fileconverter/cli.py:288
+#: fileconverter/cli.py:333
 msgid "Convert files"
 msgstr "Converti file"
 
-#: fileconverter/cli.py:289
+#: fileconverter/cli.py:334
 msgid "Open settings"
 msgstr "Apri impostazioni"
 
-#: fileconverter/cli.py:290
+#: fileconverter/cli.py:335
 msgid "Re-run setup"
 msgstr "Riavvia installazione"
 
-#: fileconverter/cli.py:291
+#: fileconverter/cli.py:336
 msgid "Remove integration"
 msgstr "Rimuovi integrazione"
 
-#: fileconverter/cli.py:293
+#: fileconverter/cli.py:338
 msgid "Or right-click files in your file manager!"
 msgstr "Oppure fai clic destro sui file nel tuo file manager!"
 
-#: fileconverter/cli.py:297
+#: fileconverter/cli.py:342
 msgid "Error: --conversion-preset is required."
 msgstr "Errore: --conversion-preset è obbligatorio."
 
-#: fileconverter/cli.py:308
+#: fileconverter/cli.py:353
 #, python-brace-format
 msgid "Error: file not found: {path}"
 msgstr "Errore: file non trovato: {path}"
 
-#: fileconverter/cli.py:322
+#: fileconverter/cli.py:384
+#, python-brace-format
+msgid "Error: --preset-json has {presets} presets for {files} files."
+msgstr "Errore: --preset-json ha {presets} preset per {files} file."
+
+#: fileconverter/cli.py:393
 #, python-brace-format
 msgid "Error: --preset-json is not a valid preset: {error}"
 msgstr "Errore: --preset-json non è un preset valido: {error}"
 
-#: fileconverter/cli.py:332
+#: fileconverter/cli.py:403
 #, python-brace-format
 msgid "Error: preset '{name}' not found."
 msgstr "Errore: preset '{name}' non trovato."
 
-#: fileconverter/cli.py:333
+#: fileconverter/cli.py:404
 msgid "Available presets:"
 msgstr "Preset disponibili:"
 
-#: fileconverter/cli.py:342
+#: fileconverter/cli.py:413
 #, python-brace-format
 msgid "Hardware acceleration: {mode}"
 msgstr "Accelerazione hardware: {mode}"
 
-#: fileconverter/cli.py:351
+#: fileconverter/cli.py:426
 msgid "No GUI toolkit available, running headless."
 msgstr "Nessun toolkit grafico disponibile, esecuzione senza interfaccia."
 
-#: fileconverter/cli.py:363
+#: fileconverter/cli.py:438
 msgid ""
 "The progress window did not run the conversion; falling back to headless."
 msgstr ""
 "La finestra di avanzamento non ha eseguito la conversione; si procede senza "
 "interfaccia."
 
-#: fileconverter/compress.py:47 fileconverter/compress.py:139
+#: fileconverter/compress.py:57 fileconverter/compress.py:156
 msgid "The file's duration could not be read."
 msgstr "Non è stato possibile leggere la durata del file."
 
-#: fileconverter/compress.py:49 fileconverter/compress.py:141
+#: fileconverter/compress.py:59 fileconverter/compress.py:158
 msgid "Choose a target size larger than zero."
 msgstr "Scegli una dimensione obiettivo maggiore di zero."
 
-#: fileconverter/compress.py:184
+#: fileconverter/compress.py:232
 #, python-brace-format
 msgid "{name} is already {size:.1f} MB — choose a smaller target."
 msgstr "{name} è già {size:.1f} MB: scegli un obiettivo più piccolo."
 
-#: fileconverter/compress.py:198
+#: fileconverter/compress.py:247
+#, python-brace-format
+msgid "{name}: this format cannot be re-encoded into itself."
+msgstr "{name}: questo formato non può essere ricodificato in se stesso."
+
+#: fileconverter/compress.py:250
 #, python-brace-format
 msgid "Unknown compression level: {level}"
 msgstr "Livello di compressione sconosciuto: {level}"
 
-#: fileconverter/compress.py:221
+#: fileconverter/compress.py:272
+#, python-brace-format
+msgid ""
+"{name}: a target size only works for MP4, MKV and MOV. Choose a quality "
+"instead."
+msgstr "{name}: una dimensione obiettivo funziona solo con MP4, MKV e MOV. Scegli invece una qualità."
+
+#: fileconverter/compress.py:278
 msgid "A target size needs the file's duration."
 msgstr "Per una dimensione obiettivo serve la durata del file."
 
@@ -240,33 +258,33 @@ msgstr "Fatto"
 msgid "Failed"
 msgstr "Fallito"
 
-#: fileconverter/jobs/ffmpeg.py:443 fileconverter/jobs/ffmpeg.py:491
-#: fileconverter/jobs/ffmpeg.py:667 fileconverter/jobs/ffmpeg.py:682
-#: fileconverter/jobs/ffmpeg.py:687 fileconverter/jobs/ffmpeg.py:714
-#: fileconverter/jobs/ffmpeg.py:744 fileconverter/jobs/ffmpeg.py:754
-#: fileconverter/jobs/ffmpeg.py:762 fileconverter/jobs/ffmpeg.py:770
-#: fileconverter/jobs/ffmpeg.py:778 fileconverter/jobs/ffmpeg.py:786
-#: fileconverter/jobs/ffmpeg.py:793 fileconverter/jobs/ffmpeg.py:806
-#: fileconverter/jobs/ffmpeg.py:944 fileconverter/jobs/ffmpeg.py:975
-#: fileconverter/jobs/ffmpeg.py:996 fileconverter/jobs/ffmpeg.py:1014
-#: fileconverter/jobs/ffmpeg.py:1020 fileconverter/jobs/ffmpeg.py:1038
-#: fileconverter/jobs/ffmpeg.py:1045 fileconverter/jobs/ffmpeg.py:1063
+#: fileconverter/jobs/ffmpeg.py:469 fileconverter/jobs/ffmpeg.py:517
+#: fileconverter/jobs/ffmpeg.py:693 fileconverter/jobs/ffmpeg.py:708
+#: fileconverter/jobs/ffmpeg.py:713 fileconverter/jobs/ffmpeg.py:740
+#: fileconverter/jobs/ffmpeg.py:770 fileconverter/jobs/ffmpeg.py:780
+#: fileconverter/jobs/ffmpeg.py:788 fileconverter/jobs/ffmpeg.py:796
+#: fileconverter/jobs/ffmpeg.py:804 fileconverter/jobs/ffmpeg.py:812
+#: fileconverter/jobs/ffmpeg.py:819 fileconverter/jobs/ffmpeg.py:832
+#: fileconverter/jobs/ffmpeg.py:970 fileconverter/jobs/ffmpeg.py:1001
+#: fileconverter/jobs/ffmpeg.py:1022 fileconverter/jobs/ffmpeg.py:1040
+#: fileconverter/jobs/ffmpeg.py:1046 fileconverter/jobs/ffmpeg.py:1064
+#: fileconverter/jobs/ffmpeg.py:1071 fileconverter/jobs/ffmpeg.py:1089
 msgid "Conversion"
 msgstr "Conversione"
 
-#: fileconverter/jobs/ffmpeg.py:452
+#: fileconverter/jobs/ffmpeg.py:478
 msgid "This file has no audio track to convert."
 msgstr "Questo file non ha una traccia audio da convertire."
 
-#: fileconverter/jobs/ffmpeg.py:703
+#: fileconverter/jobs/ffmpeg.py:729
 msgid "Indexing colors"
 msgstr "Indicizzazione colori"
 
-#: fileconverter/jobs/ffmpeg.py:971
+#: fileconverter/jobs/ffmpeg.py:997
 msgid "Analyzing"
 msgstr "Analisi"
 
-#: fileconverter/jobs/ffmpeg.py:1072
+#: fileconverter/jobs/ffmpeg.py:1098
 msgid "HW failed, retrying with software..."
 msgstr "HW fallito, riprovo con software..."
 
@@ -295,142 +313,161 @@ msgstr "Esportazione in PDF..."
 msgid "Converting to image..."
 msgstr "Conversione in immagine..."
 
-#: fileconverter/ui/compress_window.py:35
-#: fileconverter/ui/compress_window_tk.py:33
+#: fileconverter/ui/compress_window.py:33
+#: fileconverter/ui/compress_window_tk.py:32
 msgid "Original"
 msgstr "Originale"
 
-#: fileconverter/ui/compress_window.py:37
-#: fileconverter/ui/compress_window_tk.py:39
+#: fileconverter/ui/compress_window.py:35
+#: fileconverter/ui/compress_window_tk.py:38
 msgid "Default"
 msgstr "Predefinito"
 
-#: fileconverter/ui/compress_window.py:39
-#: fileconverter/ui/compress_window_tk.py:44
+#: fileconverter/ui/compress_window.py:37
+#: fileconverter/ui/compress_window_tk.py:43
 msgid "Light"
 msgstr "Leggera"
 
-#: fileconverter/ui/compress_window.py:39
-#: fileconverter/ui/compress_window_tk.py:44
+#: fileconverter/ui/compress_window.py:37
+#: fileconverter/ui/compress_window_tk.py:43
 msgid "Balanced"
 msgstr "Bilanciata"
 
-#: fileconverter/ui/compress_window.py:40
-#: fileconverter/ui/compress_window_tk.py:45
+#: fileconverter/ui/compress_window.py:38
+#: fileconverter/ui/compress_window_tk.py:44
 msgid "Strong"
 msgstr "Forte"
 
-#: fileconverter/ui/compress_window.py:42
-#: fileconverter/ui/compress_window_tk.py:57
+#: fileconverter/ui/compress_window.py:40
+#: fileconverter/ui/compress_window_tk.py:56
 msgid "File Converter — Compress"
 msgstr "File Converter — Comprimi"
 
-#: fileconverter/ui/compress_window.py:54
-#: fileconverter/ui/compress_window_tk.py:63
+#: fileconverter/ui/compress_window.py:52
+#: fileconverter/ui/compress_window_tk.py:62
 #, python-brace-format
 msgid "{count} file, {size:.1f} MB"
 msgstr "{count} file, {size:.1f} MB"
 
-#: fileconverter/ui/compress_window.py:55
-#: fileconverter/ui/compress_window_tk.py:64
+#: fileconverter/ui/compress_window.py:53
+#: fileconverter/ui/compress_window_tk.py:63
 #, python-brace-format
 msgid "{count} files, {size:.1f} MB total"
 msgstr "{count} file, {size:.1f} MB in totale"
 
-#: fileconverter/ui/compress_window.py:60
-#: fileconverter/ui/compress_window_tk.py:74
+#: fileconverter/ui/compress_window.py:58
+#: fileconverter/ui/compress_window_tk.py:73
 msgid "By quality"
 msgstr "Per qualità"
 
-#: fileconverter/ui/compress_window.py:61
-#: fileconverter/ui/compress_window_tk.py:85
+#: fileconverter/ui/compress_window.py:59
+#: fileconverter/ui/compress_window_tk.py:84
 msgid "To a target size"
 msgstr "A una dimensione obiettivo"
 
-#: fileconverter/ui/compress_window.py:83
-#: fileconverter/ui/compress_window_tk.py:97
+#: fileconverter/ui/compress_window.py:81
+#: fileconverter/ui/compress_window_tk.py:96
 msgid "MB per file"
 msgstr "MB per file"
 
-#: fileconverter/ui/compress_window.py:89
-#: fileconverter/ui/compress_window_tk.py:103
+#: fileconverter/ui/compress_window.py:87
+#: fileconverter/ui/compress_window_tk.py:102
 msgid "Resolution:"
 msgstr "Risoluzione:"
 
-#: fileconverter/ui/compress_window.py:91
-#: fileconverter/ui/compress_window_tk.py:110
+#: fileconverter/ui/compress_window.py:89
+#: fileconverter/ui/compress_window_tk.py:109
 msgid "Audio:"
 msgstr "Audio:"
 
-#: fileconverter/ui/compress_window.py:100
-#: fileconverter/ui/compress_window_tk.py:124 fileconverter/ui/native_ui.py:174
+#: fileconverter/ui/compress_window.py:98
+#: fileconverter/ui/compress_window_tk.py:123 fileconverter/ui/native_ui.py:174
 #: fileconverter/ui/progress_window.py:43
 #: fileconverter/ui/progress_window_tk.py:58
 msgid "Cancel"
 msgstr "Annulla"
 
-#: fileconverter/ui/compress_window.py:103
-#: fileconverter/ui/compress_window_tk.py:126
+#: fileconverter/ui/compress_window.py:101
+#: fileconverter/ui/compress_window_tk.py:125
 msgid "Compress"
 msgstr "Comprimi"
 
-#: fileconverter/ui/compress_window.py:142
-#: fileconverter/ui/compress_window_tk.py:156
+#: fileconverter/ui/compress_window.py:140
+#: fileconverter/ui/compress_window_tk.py:155
+#, python-brace-format
+msgid " {count} cannot be re-encoded and will be skipped."
+msgstr " {count} non possono essere ricodificati e verranno saltati."
+
+#: fileconverter/ui/compress_window.py:143
+#: fileconverter/ui/compress_window_tk.py:158
 msgid ""
 "Re-encodes at a fixed quality. The result is as small as that quality "
 "allows, which depends on the file."
-msgstr "Ricodifica a qualità fissa. Il risultato è piccolo quanto quella qualità permette, e dipende dal file."
+msgstr ""
+"Ricodifica a qualità fissa. Il risultato è piccolo quanto quella qualità "
+"permette, e dipende dal file."
 
-#: fileconverter/ui/compress_window.py:152
-#: fileconverter/ui/compress_window.py:193
-#: fileconverter/ui/compress_window_tk.py:174
-#: fileconverter/ui/compress_window_tk.py:214
+#: fileconverter/ui/compress_window.py:169
+#: fileconverter/ui/compress_window_tk.py:191
+msgid ""
+"A target size only works for MP4, MKV and MOV. Choose a quality instead."
+msgstr "Una dimensione obiettivo funziona solo con MP4, MKV e MOV. Scegli invece una qualità."
+
+#: fileconverter/ui/compress_window.py:174
+#: fileconverter/ui/compress_window_tk.py:196
+#, python-brace-format
+msgid "{count} of these are not MP4, MKV or MOV and will be skipped."
+msgstr "{count} di questi non sono MP4, MKV o MOV e verranno saltati."
+
+#: fileconverter/ui/compress_window.py:180
+#: fileconverter/ui/compress_window.py:242
+#: fileconverter/ui/compress_window_tk.py:202
+#: fileconverter/ui/compress_window_tk.py:260
 msgid "Every selected file is already smaller than that."
 msgstr "Tutti i file selezionati sono già più piccoli di così."
 
-#: fileconverter/ui/compress_window.py:156
-#: fileconverter/ui/compress_window_tk.py:178
+#: fileconverter/ui/compress_window.py:183
+#: fileconverter/ui/compress_window_tk.py:205
 #, python-brace-format
 msgid "{count} of these are already smaller and will be skipped."
 msgstr "{count} di questi sono già più piccoli e verranno saltati."
 
-#: fileconverter/ui/compress_window.py:166
-#: fileconverter/ui/compress_window_tk.py:190
+#: fileconverter/ui/compress_window.py:195
+#: fileconverter/ui/compress_window_tk.py:217
 msgid ""
 "That size is too small for these files; the result will be as close as the "
 "encoder can get."
-msgstr "Quella dimensione è troppo piccola per questi file: il risultato sarà il più vicino possibile."
+msgstr ""
+"Quella dimensione è troppo piccola per questi file: il risultato sarà il più "
+"vicino possibile."
 
-#: fileconverter/ui/compress_window.py:169
-#: fileconverter/ui/compress_window_tk.py:193
+#: fileconverter/ui/compress_window.py:198
+#: fileconverter/ui/compress_window_tk.py:220
 #, python-brace-format
 msgid ""
 "At that size the picture needs to be about {height}p to stay watchable — "
 "pick it above, or leave it and accept a soft image."
-msgstr "A quella dimensione l'immagine deve scendere a circa {height}p per restare guardabile: sceglilo qui sopra, oppure lascia stare e accetta un'immagine sfocata."
+msgstr ""
+"A quella dimensione l'immagine deve scendere a circa {height}p per restare "
+"guardabile: sceglilo qui sopra, oppure lascia stare e accetta un'immagine "
+"sfocata."
 
-#: fileconverter/ui/compress_window.py:174
-#: fileconverter/ui/compress_window_tk.py:198
+#: fileconverter/ui/compress_window.py:203
+#: fileconverter/ui/compress_window_tk.py:225
 #, python-brace-format
 msgid "Video about {kbps} kbps, audio {audio} kbps."
 msgstr "Video circa {kbps} kbps, audio {audio} kbps."
 
-#: fileconverter/ui/compress_window.py:177
-#: fileconverter/ui/compress_window_tk.py:201
-msgid ""
-"These files have no duration to work from; the target size will be ignored."
-msgstr "Questi file non hanno una durata su cui basarsi: la dimensione obiettivo verrà ignorata."
-
-#: fileconverter/ui/compress_window.py:185
-#: fileconverter/ui/compress_window_tk.py:227
+#: fileconverter/ui/compress_window.py:211
+#: fileconverter/ui/compress_window_tk.py:266
 msgid "Cannot compress"
 msgstr "Impossibile comprimere"
 
-#: fileconverter/ui/compress_window_tk.py:163
+#: fileconverter/ui/compress_window_tk.py:165
 msgid "Enter a size in megabytes."
 msgstr "Inserisci una dimensione in megabyte."
 
-#: fileconverter/ui/compress_window_tk.py:213
+#: fileconverter/ui/compress_window_tk.py:259
 msgid "Nothing to do"
 msgstr "Niente da fare"
 
@@ -684,6 +721,13 @@ msgstr "Nessun preset compatibile"
 #, python-brace-format
 msgid "No presets support all selected file types: {types}"
 msgstr "Nessun preset supporta tutti i tipi di file selezionati: {types}"
+
+#~ msgid ""
+#~ "These files have no duration to work from; the target size will be "
+#~ "ignored."
+#~ msgstr ""
+#~ "Questi file non hanno una durata su cui basarsi: la dimensione obiettivo "
+#~ "verrà ignorata."
 
 #~ msgid "Auto-detect"
 #~ msgstr "Rileva automaticamente"
