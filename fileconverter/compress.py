@@ -25,11 +25,19 @@ LEVELS = {
     "strong":   (19, 45, 96),
 }
 
-# Muxing overhead: container headers, an index, and per-packet framing. 2% is
-# generous for MP4 and Matroska at these sizes and errs the right way — a file
-# slightly under the target is fine, one over it is the thing the user asked
-# not to have.
-_OVERHEAD = 0.98
+# Muxing overhead: container headers, an index, and per-packet framing.
+#
+# Modelled as a fixed cost per second, not as a percentage of the payload,
+# because that is what it is: the framing is per packet, and the packet rate
+# depends on the frame rate, not on how many bits each frame carries. The
+# percentage model that was here first (2% of payload) held at 25 MB and fell
+# apart at the small end — a 1 MB target measured 6.6% overhead and the file
+# came out 4% over, which is precisely the direction the user asked it not to
+# miss in.
+#
+# 12 kbps is measured 8.5 kbps for MP4 at 30 fps, rounded up: erring high
+# costs a slightly smaller file, erring low breaks the promise.
+_OVERHEAD_KBPS = 12
 
 # Below this there is no picture left, only blocks. Asking for 3 MB of a
 # two-hour film is a request that cannot be met; better to meet it as closely
@@ -50,9 +58,8 @@ def bitrate_for_target_size(duration_s: float, target_mb: float,
     if target_mb <= 0:
         raise ValueError(_("Choose a target size larger than zero."))
 
-    total_kbits = target_mb * 8000 * _OVERHEAD
-    video_kbps = total_kbits / duration_s - max(0, audio_kbps)
-    return max(MIN_VIDEO_KBPS, int(video_kbps))
+    budget_kbps = target_mb * 8000 / duration_s - _OVERHEAD_KBPS
+    return max(MIN_VIDEO_KBPS, int(budget_kbps - max(0, audio_kbps)))
 
 
 # Audio rates to fall back through when the requested one does not fit in the
@@ -103,7 +110,12 @@ def suggested_max_height(video_kbps: int, width: int, height: int,
             continue
         if candidate * candidate * aspect <= affordable_pixels:
             return candidate
-    return _HEIGHT_LADDER[-1]
+    # Nothing on the ladder fits. Only suggest the bottom rung if it is
+    # actually smaller than the source: advising a 180p clip to drop to 240p
+    # is advice that cannot be followed, and _scale_to_height would refuse to
+    # upscale anyway, so the sentence would be wrong twice over.
+    floor = _HEIGHT_LADDER[-1]
+    return floor if floor < height else 0
 
 
 class CompressionPlan:
@@ -135,23 +147,22 @@ def plan_for_target_size(duration_s: float, target_mb: float,
     breaks on short targets: 128 kbps of audio over 20 seconds is 320 KB, so a
     300 KB target is already spent before a single frame is encoded, and the
     output lands 60% over while the caller is told it will not. Audio steps
-    down until it fits inside its share of the budget.
+    down towards its share of the budget, but never below the bottom of the
+    ladder: past that it is worse than the picture it would be starving, and
+    at those budgets the picture is beyond saving anyway — which is what
+    `feasible` and `suggested_height` are for.
     """
     if duration_s <= 0:
         raise ValueError(_("The file's duration could not be read."))
     if target_mb <= 0:
         raise ValueError(_("Choose a target size larger than zero."))
 
-    budget_kbps = target_mb * 8000 * _OVERHEAD / duration_s
+    budget_kbps = target_mb * 8000 / duration_s - _OVERHEAD_KBPS
     ceiling = budget_kbps * _MAX_AUDIO_SHARE
 
-    audio = min(max(0, int(preferred_audio_kbps)), _AUDIO_LADDER[0])
-    for rate in _AUDIO_LADDER:
-        if rate <= audio and rate <= ceiling:
-            audio = rate
-            break
-    else:
-        audio = min(audio, _AUDIO_LADDER[-1])
+    wanted = min(max(0, int(preferred_audio_kbps)), _AUDIO_LADDER[0])
+    affordable = [r for r in _AUDIO_LADDER if r <= wanted and r <= ceiling]
+    audio = affordable[0] if affordable else min(wanted, _AUDIO_LADDER[-1])
 
     video = int(budget_kbps - audio)
     if video < MIN_VIDEO_KBPS:
@@ -166,7 +177,7 @@ def estimated_size_mb(duration_s: float, video_kbps: int,
     """The inverse, for showing the user what they are about to get."""
     if duration_s <= 0:
         return 0.0
-    return (video_kbps + max(0, audio_kbps)) * duration_s / (8000 * _OVERHEAD)
+    return (video_kbps + max(0, audio_kbps) + _OVERHEAD_KBPS) * duration_s / 8000
 
 
 def _resolved_type(path: str) -> str:

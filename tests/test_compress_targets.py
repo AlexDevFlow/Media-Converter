@@ -330,3 +330,34 @@ def test_the_builder_list_matches_the_dispatcher():
     assert dispatched == BUILT_OUTPUTS, (
         f"only in dispatcher: {dispatched - BUILT_OUTPUTS}; "
         f"only in list: {BUILT_OUTPUTS - dispatched}")
+
+
+def test_the_estimate_never_promises_a_size_it_will_miss_high():
+    """The overhead allowance is what decides this. A percentage of the
+    payload held at 25 MB and broke at 1 MB, where framing is a much larger
+    share — the file came out over, which is the one direction the user asked
+    it not to miss in."""
+    from fileconverter.compress import estimated_size_mb
+
+    for duration, target in [(20, 0.4), (60, 1.0), (60, 3.0), (60, 25.0),
+                             (600, 100.0), (12, 0.8)]:
+        plan = plan_for_target_size(duration, target, 128)
+        if not plan.feasible:
+            continue
+        estimate = estimated_size_mb(duration, plan.video_kbps, plan.audio_kbps)
+        assert estimate <= target * 1.001, (duration, target, estimate)
+
+
+def test_a_target_nothing_can_reach_says_so_rather_than_missing_quietly():
+    """The one case that still lands over is the one where video is pinned at
+    the floor — and that is exactly what `feasible` is for."""
+    plan = plan_for_target_size(20, 0.3, 128)
+    assert plan.feasible is False
+    assert plan.video_kbps == MIN_VIDEO_KBPS
+
+
+def test_no_resolution_is_suggested_that_is_not_smaller_than_the_source():
+    """"Drop this 180p clip to 240p" is advice that cannot be followed, and
+    _scale_to_height would refuse to upscale anyway."""
+    for width, height in [(320, 180), (426, 240), (160, 120)]:
+        assert suggested_max_height(20, width, height, 30) == 0

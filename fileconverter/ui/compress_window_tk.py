@@ -174,9 +174,15 @@ class CompressWindow:
         return [f for f in self.files if supports_compression(f["path"])]
 
     def _sizeable(self) -> list[dict]:
-        """The selected files a target size can actually be honoured for."""
+        """The selected files a target size can actually be honoured for.
+
+        A duration is part of that: without one there is no way to turn a size
+        into a bitrate. The estimate used to say the target "will be ignored"
+        while _presets_for raised on the first such file and abandoned the
+        whole selection — two different answers to the same question.
+        """
         return [f for f in self._compressible()
-                if supports_target_size(f["path"])]
+                if supports_target_size(f["path"]) and f["duration"] > 0]
 
     def _describe(self, target: float) -> str:
         """The sentence under the controls: what this will actually do."""
@@ -218,9 +224,6 @@ class CompressWindow:
             else:
                 lines.append(_("Video about {kbps} kbps, audio {audio} kbps.")
                              .format(kbps=plan.video_kbps, audio=plan.audio_kbps))
-        else:
-            lines.append(_("These files have no duration to work from; the "
-                           "target size will be ignored."))
         return " ".join(lines)
 
     # ── Go ──
