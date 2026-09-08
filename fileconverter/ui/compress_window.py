@@ -18,6 +18,7 @@ from gi.repository import Gtk  # noqa: E402
 
 from fileconverter.compress import (  # noqa: E402
     LEVELS, build_preset, plan_for_target_size, probe_files, spawn_conversion,
+    supports_target_size,
 )
 from fileconverter.i18n import _  # noqa: E402
 
@@ -143,17 +144,34 @@ class CompressWindow(Gtk.ApplicationWindow):
         self.go.set_sensitive(True)
         self.estimate.set_text(self._describe(self.size_spin.get_value()))
 
+    def _sizeable(self) -> list[dict]:
+        """The selected files a target size can actually be honoured for."""
+        return [f for f in self.files if supports_target_size(f["path"])]
+
     def _describe(self, target: float) -> str:
-        already = [f for f in self.files if f["size_mb"] <= target]
-        if len(already) == len(self.files):
-            return _("Every selected file is already smaller than that.")
+        """The sentence under the controls: what this will actually do."""
+        sizeable = self._sizeable()
+        if not sizeable:
+            return _("A target size only works for MP4, MKV and MOV. Choose a "
+                     "quality instead.")
 
         lines = []
+        if len(sizeable) < len(self.files):
+            lines.append(_("{count} of these are not MP4, MKV or MOV and will "
+                           "be skipped.")
+                         .format(count=len(self.files) - len(sizeable)))
+
+        already = [f for f in sizeable if f["size_mb"] <= target]
+        if len(already) == len(sizeable):
+            lines.append(_("Every selected file is already smaller than that."))
+            return " ".join(lines)
         if already:
             lines.append(_("{count} of these are already smaller and will be "
                            "skipped.").format(count=len(already)))
 
-        worst = max((f for f in self.files if f["size_mb"] > target),
+        # The advice only makes sense per file, so show it for the one it bites
+        # hardest — the longest, which gets the lowest bitrate.
+        worst = max((f for f in sizeable if f["size_mb"] > target),
                     key=lambda f: f["duration"], default=None)
         if worst and worst["duration"] > 0:
             plan = plan_for_target_size(
@@ -205,7 +223,10 @@ class CompressWindow(Gtk.ApplicationWindow):
 
     def _on_go(self, *_args) -> None:
         target = self._target_mb()
-        todo = [f for f in self.files if target is None or f["size_mb"] > target]
+        if target is None:
+            todo = list(self.files)
+        else:
+            todo = [f for f in self._sizeable() if f["size_mb"] > target]
         if not todo:
             self._error(_("Every selected file is already smaller than that."))
             return

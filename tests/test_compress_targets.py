@@ -234,3 +234,53 @@ def test_a_quality_compression_still_runs_one_pass(tmp_path, detailed_video):
     job = create_job(build_preset(level="balanced", input_path=str(src)), str(src))
     job.prepare()
     assert len(job._passes) == 1
+
+
+# --- A size target must only be offered where it can be kept -----------------
+
+@pytest.mark.parametrize("name,ok", [
+    ("a.mp4", True), ("a.mkv", True), ("a.mov", True),
+    ("a.webm", False), ("a.avi", False), ("a.ogv", False),
+    ("a.jpg", False), ("a.png", False), ("a.mp3", False),
+])
+def test_only_the_containers_that_honour_a_bitrate_offer_a_size(name, ok):
+    """video_bitrate is read in exactly one builder, the H.264/H.265 one.
+    Everything else encodes at its quality setting and ignores the number: a
+    .webm asked for 0.5 MB came back at 4.88 MB, nearly ten times over, while
+    the dialog was reporting the bitrate it thought it had asked for."""
+    from fileconverter.compress import supports_target_size
+
+    assert supports_target_size(name) is ok
+
+
+def test_a_size_target_on_a_format_that_cannot_keep_it_is_refused(tmp_path):
+    from fileconverter.compress import build_preset
+
+    f = tmp_path / "clip.webm"
+    f.write_bytes(b"x" * 5_000_000)
+    with pytest.raises(ValueError) as e:
+        build_preset(level="balanced", target_mb=1, duration_s=20,
+                     input_path=str(f))
+    assert "MP4" in str(e.value)
+
+
+def test_an_image_is_not_given_a_meaningless_bitrate(tmp_path):
+    """ffprobe reports 0.04 s for a JPEG, so the planner happily produced a
+    bitrate from it — one the ImageMagick backend then ignored entirely."""
+    from fileconverter.compress import build_preset
+
+    f = tmp_path / "photo.jpg"
+    f.write_bytes(b"x" * 5_000_000)
+    with pytest.raises(ValueError):
+        build_preset(level="balanced", target_mb=1, input_path=str(f))
+
+
+def test_a_quality_compression_is_offered_for_every_format(tmp_path):
+    """The restriction is on target sizes only — Compress/Light on a .webm is
+    still perfectly meaningful."""
+    from fileconverter.compress import build_preset
+
+    for name in ("clip.webm", "photo.jpg", "song.mp3"):
+        f = tmp_path / name
+        f.write_bytes(b"x" * 1000)
+        assert build_preset(level="light", input_path=str(f))

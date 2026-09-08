@@ -232,6 +232,12 @@ _FRIENDLY_ERRORS = [
 _AUDIO_ONLY_OUTPUTS = {"aac", "ac3", "aiff", "flac", "m4a", "mp3", "ogg",
                        "opus", "wav", "wma"}
 
+# Output types whose builder honours the `video_bitrate` setting, which is the
+# only way to land on a chosen file size. Everything else silently ignores it
+# and encodes at its quality setting instead — a .webm asked for 0.5 MB came
+# back at 4.88 MB. Anything offering a size target must check this first.
+TARGET_SIZE_OUTPUTS = {"mp4", "mkv", "mov"}
+
 
 def _split_custom_command(cmd: str) -> list[str]:
     """Split a user-written ffmpeg argument string into argv items.

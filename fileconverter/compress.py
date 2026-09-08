@@ -12,7 +12,7 @@ import os
 import shutil
 
 from fileconverter.i18n import _
-from fileconverter.jobs.ffmpeg import probe_duration
+from fileconverter.jobs.ffmpeg import TARGET_SIZE_OUTPUTS, probe_duration
 from fileconverter.presets import SAME_AS_INPUT, ConversionPreset
 
 # Quality levels, mirroring the shipped Compress family so the dialog opens on
@@ -167,6 +167,22 @@ def estimated_size_mb(duration_s: float, video_kbps: int,
     return (video_kbps + max(0, audio_kbps)) * duration_s / (8000 * _OVERHEAD)
 
 
+def supports_target_size(path: str) -> bool:
+    """Whether "make this N megabytes" means anything for this file.
+
+    Only the H.264/H.265 builder honours a target bitrate, so only the
+    containers it writes can land on a size. The others encode at their quality
+    setting and ignore the number entirely, which is worse than refusing it:
+    the dialog says "video about 148 kbps" and hands back a file eight times
+    the size that was asked for. Images have no bitrate at all — hitting a size
+    there means searching for a quality, which is a different job.
+    """
+    from fileconverter.presets import SAME_AS_INPUT, ConversionPreset
+
+    probe = ConversionPreset(name="", output_type=SAME_AS_INPUT)
+    return probe.resolved_output_type(path) in TARGET_SIZE_OUTPUTS
+
+
 def check_target_is_smaller(input_path: str, target_mb: float) -> None:
     """Refuse a target that isn't actually smaller than the file.
 
@@ -215,6 +231,11 @@ def build_preset(*, level: str = "balanced", target_mb: float | None = None,
 
     if target_mb is not None:
         if input_path:
+            if not supports_target_size(input_path):
+                raise ValueError(
+                    _("{name}: a target size only works for MP4, MKV and MOV. "
+                      "Choose a quality instead.")
+                    .format(name=os.path.basename(input_path)))
             check_target_is_smaller(input_path, target_mb)
         if duration_s is None:
             if not input_path:
