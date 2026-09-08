@@ -40,6 +40,14 @@ jobs:
             pkg-config \
             python3-gi
 
+      # The conversion backends. LibreOffice is here rather than skipped as
+      # "too heavy" because the document presets are otherwise verified on no
+      # platform at all: the macOS job has no cask, and this job used not to
+      # run the suite. It is ~3 minutes on a runner that already spends longer
+      # building the bundle.
+      - name: Install conversion backends
+        run: sudo apt-get install -y ffmpeg imagemagick ghostscript libreoffice
+
       - name: Install Python dependencies
         run: |
           # Pin PyGObject < 3.50: the 3.50 release switched to
@@ -47,7 +55,12 @@ jobs:
           # a way that makes Adw.Application.run() return 0 without firing
           # the activate signal in PyInstaller-frozen apps. 3.48.x matches
           # the version used by working local development builds.
-          pip install pyinstaller pyyaml 'PyGObject<3.50'
+          pip install pyinstaller pyyaml pytest 'PyGObject<3.50'
+
+      # Linux is the primary platform and the suite was running on macOS only,
+      # so 493 tests never saw an Ubuntu box before a release went out.
+      - name: Run test suite
+        run: python -m pytest tests/ -q
 
       - name: Build binary
         run: python -m PyInstaller fileconverter.spec --noconfirm --clean
@@ -65,7 +78,6 @@ jobs:
       # this also exercises the headless fallback.
       - name: Convert real files with the frozen binary
         run: |
-          sudo apt-get install -y ffmpeg imagemagick
           mkdir -p /tmp/conv && cd /tmp/conv
           ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=d=1:s=64x64:r=10 \
             -f lavfi -i sine=d=1 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest clip.mp4
