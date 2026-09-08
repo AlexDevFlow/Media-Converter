@@ -36,7 +36,7 @@ class JobRow(Gtk.Box):
         self.filename_label.add_css_class("heading")
         top.append(self.filename_label)
 
-        self.output_label = Gtk.Label(label=f"→ {job.preset.output_type.upper()}")
+        self.output_label = Gtk.Label(label=f"→ {job.output_type.upper()}")
         self.output_label.add_css_class("dim-label")
         top.append(self.output_label)
 

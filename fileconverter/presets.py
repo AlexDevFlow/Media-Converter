@@ -5,6 +5,24 @@ import os
 from dataclasses import dataclass, field
 
 
+def sanitise_name(name: str) -> str:
+    """A preset name with nothing in it that can escape a menu file.
+
+    Preset names are interpolated straight into `Name=` and `Exec=` lines of
+    .desktop and .nemo_action files, which are line-based ini formats. A name
+    containing a newline therefore closes the value it is in and opens a new
+    key — and because the injected line lands after the real `Exec=`, it is the
+    one the file manager runs. That turns "import this preset file I made for
+    you" into arbitrary command execution from the right-click menu.
+
+    Control characters are stripped rather than rejected: a name is a label,
+    the user meant the visible part of it, and refusing the whole preset would
+    lose the other nineteen in a shared file over one bad character.
+    """
+    cleaned = "".join(c for c in str(name) if c.isprintable() or c == " ")
+    return cleaned.strip()
+
+
 # A preset whose output_type is this converts to whatever the input already is.
 # Spelled as a phrase rather than a code word so it can be its own label: the
 # three settings windows all show output_type verbatim in a dropdown, and a
@@ -143,7 +161,7 @@ class ConversionPreset:
         if not isinstance(template, str) or not template:
             template = "(p)(f)"
         return cls(
-            name=str(data["name"]),
+            name=sanitise_name(data["name"]),
             output_type=str(data["output_type"]),
             input_types=[str(e).lower().lstrip(".") for e in input_types],
             input_post_action=data.get("input_post_action", "none"),

@@ -301,29 +301,43 @@ exec {python} -m fileconverter.ui.picker "$@"
 MORE_PRESETS_LABEL = "More presets..."
 COMPRESS_LABEL = "Compress (custom)..."
 
-# Compressing is the one thing you cannot express as a preset click, because
-# the interesting input is a number the user has in mind ("it has to fit in
-# 25 MB"). It gets its own entry everywhere rather than living behind the
-# picker, which offers presets and has nowhere to put a size.
-_COMPRESSIBLE_HINT = "Compress/Light"
+
+def _menu_safe(presets) -> list:
+    """Presets whose name cannot escape the ini file it is written into.
+
+    from_dict already strips control characters, so this only catches a config
+    edited by hand after that point — but the cost of being wrong here is a
+    working `Exec=` line of someone else's choosing in the user's context menu,
+    so it is checked again at the point of writing.
+    """
+    from fileconverter.presets import sanitise_name
+
+    safe, rejected = [], []
+    for p in presets:
+        (safe if sanitise_name(p.name) == p.name else rejected).append(p)
+    for p in rejected:
+        _print(f"  [SKIP] preset name has control characters: {p.name!r}", "yellow")
+    return safe
 
 
 def _flat_menu_presets(settings) -> list:
     """The presets a non-nesting menu lists on its own."""
-    return [p for p in settings.presets if not p.folder_path]
+    return [p for p in _menu_safe(settings.presets) if not p.folder_path]
 
 
 def _compressible_extensions(settings) -> list[str]:
     """Extensions the compression dialog can do something with.
 
-    Taken from the shipped Compress presets rather than hardcoded, so a user
-    who edits them changes the menu entry too — and so the entry never appears
-    on a file the dialog would have to refuse.
+    The union over every Compress preset, not one named one: keying off a
+    single name meant that deleting just "Compress/Light" in the settings
+    window removed the custom-compress entry from every Linux menu while
+    Balanced and Strong sat there working.
     """
+    exts: set[str] = set()
     for preset in settings.presets:
-        if preset.name == _COMPRESSIBLE_HINT:
-            return sorted({e.lower().lstrip(".") for e in preset.input_types})
-    return []
+        if preset.name.startswith("Compress/"):
+            exts |= {e.lower().lstrip(".") for e in preset.input_types}
+    return sorted(exts)
 
 
 def _all_menu_extensions(settings) -> list[str]:
@@ -467,7 +481,7 @@ def _install_dolphin_service_menu() -> bool:
     # Group presets by the set of extensions they accept — presets with
     # identical inputs share one .desktop (and therefore one MimeType line).
     groups: dict[frozenset, list] = {}
-    for preset in settings.presets:
+    for preset in _menu_safe(settings.presets):
         key = frozenset(e.lower().lstrip(".") for e in preset.input_types)
         if not key:
             continue
@@ -489,9 +503,14 @@ def _install_dolphin_service_menu() -> bool:
         # types only a family handles, but the submenu itself lists the
         # top-level ones and sends the rest to the picker.
         listed = [p for p in presets if not p.folder_path]
+        # A group whose presets are all inside families has nothing left to
+        # write. Emitting the file anyway left an empty `Actions=` header with
+        # no blocks behind it — harmless to KIO, but a malformed file we would
+        # then have to keep explaining.
+        if not listed:
+            continue
 
-        n_extras = 2 if exts & set(_compressible_extensions(settings)) else 1
-        actions = ";".join(f"action{i}" for i in range(len(listed) + n_extras))
+        actions = ";".join(f"action{i}" for i in range(len(listed)))
         lines = [
             "[Desktop Entry]",
             "Type=Service",
@@ -508,20 +527,43 @@ def _install_dolphin_service_menu() -> bool:
                 f'Exec="{fc}" --conversion-preset "{preset.name}" %F',
                 "",
             ]
-        extras = [(MORE_PRESETS_LABEL, f"{picker_cmd} %F")]
-        if exts & set(_compressible_extensions(settings)):
-            extras.append((COMPRESS_LABEL, f'"{fc}" --compress %F'))
-        for i, (name, command) in enumerate(extras, start=len(listed)):
-            lines += [
-                f"[Desktop Action action{i}]",
-                f"Name={name}",
-                f"Exec={command}",
-                "",
-            ]
+
 
         desktop_file = service_dir / f"fileconverter-group{idx}.desktop"
         desktop_file.write_text("\n".join(lines))
         desktop_file.chmod(0o755)
+        written += 1
+
+    # The picker and the compression dialog get one file each, not a copy in
+    # every group. KIO merges same-named submenus, and several groups' MimeType
+    # lines overlap — video/mp4 matches four of them — so appending the two
+    # extras per group showed each of them four times on a right-clicked video.
+    # Their own files also give them their own scope: the compression entry
+    # answers only to what the Compress presets accept, which is why it no
+    # longer turns up on a .docx.
+    for name, command, exts in (
+        (MORE_PRESETS_LABEL, f"{picker_cmd} %F", _all_menu_extensions(settings)),
+        (COMPRESS_LABEL, f'"{fc}" --compress %F', _compressible_extensions(settings)),
+    ):
+        mimes = mime_types_for_extensions(set(exts))
+        if not mimes:
+            continue
+        slug = "more" if name == MORE_PRESETS_LABEL else "compress"
+        extra = service_dir / f"fileconverter-zz-{slug}.desktop"
+        extra.write_text("\n".join([
+            "[Desktop Entry]",
+            "Type=Service",
+            "ServiceTypes=KonqPopupMenu/Plugin",
+            f"MimeType={';'.join(mimes)};",
+            "X-KDE-Submenu=File Converter",
+            "Actions=action0",
+            "",
+            "[Desktop Action action0]",
+            f"Name={name}",
+            f"Exec={command}",
+            "",
+        ]))
+        extra.chmod(0o755)
         written += 1
 
     if not written:

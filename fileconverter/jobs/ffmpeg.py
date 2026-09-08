@@ -247,14 +247,24 @@ def _split_custom_command(cmd: str) -> list[str]:
     part of the token, which ffmpeg rejects with "Error parsing filterchain".
     shlex applies the shell's own quoting rules without a shell.
 
+    Backslashes are left alone, which is why this is a configured lexer rather
+    than a plain shlex.split: a backslash is ffmpeg's own escape, and the
+    documented way to put a comma inside an unquoted filter argument is
+    select=eq(pict_type\\,I). shlex would consume that backslash before
+    ffmpeg ever saw it, turning a working command into "No such filter: 'I)'".
+    Quoting is the shell's job here; escaping is ffmpeg's.
+
     An unbalanced quote is a typo in a config field, not a crash: fall back to
     the whitespace split so the conversion still runs (and fails on its own
     terms) rather than taking the whole batch down with a ValueError.
     """
     if not isinstance(cmd, str):
         return []
+    lexer = shlex.shlex(cmd, posix=True)
+    lexer.whitespace_split = True
+    lexer.escape = ""            # backslashes belong to ffmpeg, not to us
     try:
-        return shlex.split(cmd)
+        return list(lexer)
     except ValueError:
         return cmd.split()
 

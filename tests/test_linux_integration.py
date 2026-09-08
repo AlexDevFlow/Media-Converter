@@ -157,7 +157,11 @@ def test_dolphin_service_menus_are_grouped_by_input_type(tmp_path, monkeypatch):
 
     assert install._install_dolphin_service_menu()
 
-    menus = sorted((tmp_path / ".local/share/kio/servicemenus").glob("*.desktop"))
+    # The picker and the compression dialog live in their own files (named
+    # fileconverter-zz-*) so they appear once rather than in every group.
+    service_dir = tmp_path / ".local/share/kio/servicemenus"
+    menus = sorted(f for f in service_dir.glob("*.desktop")
+                   if "-zz-" not in f.name)
     assert len(menus) == 2, "expected one service menu per input-type group"
 
     by_mime = {}
@@ -199,4 +203,6 @@ def test_reinstall_removes_stale_service_menus(tmp_path, monkeypatch):
 
     assert not stale.exists()
     assert not ghost.exists()
-    assert len(list(service_dir.glob("fileconverter*.desktop"))) == 1
+    groups = [f for f in service_dir.glob("fileconverter*.desktop")
+              if "-zz-" not in f.name]
+    assert len(groups) == 1

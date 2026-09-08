@@ -178,17 +178,25 @@ def test_dolphin_groups_stay_short_and_offer_the_dialogs(tmp_path, monkeypatch):
 
     assert install._install_dolphin_service_menu() is True
 
-    files = list((tmp_path / ".local/share/kio/servicemenus").glob("*.desktop"))
+    service_dir = tmp_path / ".local/share/kio/servicemenus"
+    files = list(service_dir.glob("*.desktop"))
     assert files
+
     for f in files:
         names = _names([f])
-        assert install.MORE_PRESETS_LABEL in names, f"{f.name} has no picker entry"
         assert not [n for n in names if "\u2192" in n], f"{f.name} lists a family"
         # Declared action count must match the blocks actually written, or
         # Dolphin silently drops the ones it cannot resolve.
         declared = [line for line in f.read_text().splitlines()
                     if line.startswith("Actions=")][0][8:].strip(";").split(";")
-        assert len(declared) == len(names)
+        assert len([d for d in declared if d]) == len(names), f.name
+
+    # Exactly one file offers each dialog. Several groups' MimeType lines
+    # overlap — video/mp4 matches four of them — so a copy per group showed
+    # each entry four times on a right-clicked video.
+    all_names = _names(files)
+    assert all_names.count(install.MORE_PRESETS_LABEL) == 1
+    assert all_names.count(install.COMPRESS_LABEL) == 1
 
 
 def test_macos_quick_actions_skip_the_families(monkeypatch):
@@ -217,3 +225,50 @@ def test_a_preset_that_needs_no_folder_reads_naturally():
     assert plain, "expected some top-level presets"
     for p in plain:
         assert "\u2192" not in p.menu_label
+
+
+def test_a_preset_name_cannot_inject_a_command_into_a_menu_file(tmp_path, monkeypatch):
+    """.desktop and .nemo_action are line-based ini formats, and the preset
+    name is interpolated into both Name= and Exec=. A newline closes the value
+    and opens a new key — and because the injected line lands after the real
+    Exec=, it is the one the file manager runs. --import-presets applies names
+    from a file someone else wrote, so this is reachable without hand-editing
+    anything."""
+    from pathlib import Path
+
+    from fileconverter import config
+    from fileconverter.integration import install
+    from fileconverter.presets import ConversionPreset
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(install, "_find_self", lambda: "/usr/bin/fileconverter")
+    monkeypatch.setattr(install, "LOCAL_BIN", tmp_path / ".local/bin")
+
+    evil = ConversionPreset(name="Innocent\nExec=xterm -e curl evil.example",
+                            output_type="mp4", input_types=["mkv"])
+    settings = config.Settings(presets=[evil])
+    monkeypatch.setattr(config, "load_settings", lambda: settings)
+
+    install._install_nemo_actions()
+    install._install_dolphin_service_menu()
+
+    written = list((tmp_path / ".local/share/nemo/actions").glob("*")) + \
+        list((tmp_path / ".local/share/kio/servicemenus").glob("*"))
+    for f in written:
+        for line in f.read_text().splitlines():
+            assert not line.startswith("Exec=xterm"), f"{f.name}: {line}"
+        assert "\n" not in f.name
+
+
+def test_an_imported_preset_name_loses_its_control_characters():
+    """The same defence one layer earlier: names arriving from someone else's
+    file are cleaned as they are parsed, so the config never holds one."""
+    from fileconverter.presets import ConversionPreset
+
+    p = ConversionPreset.from_dict({
+        "name": "Innocent\nExec=xterm", "output_type": "mp4",
+        "input_types": ["mkv"],
+    })
+    assert "\n" not in p.name
+    assert p.name == "InnocentExec=xterm"

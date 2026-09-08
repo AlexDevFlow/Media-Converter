@@ -168,7 +168,7 @@ def run_with_progress(jobs: list, settings: Settings) -> None:
         "type": "init",
         "title": "File Converter",
         "jobs": [{"id": i, "name": j.input_filename,
-                  "out": j.preset.output_type.upper()}
+                  "out": j.output_type.upper()}
                  for i, j in enumerate(jobs)],
         "strings": {
             "cancel": _("Cancel"),

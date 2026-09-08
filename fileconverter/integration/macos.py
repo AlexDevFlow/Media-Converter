@@ -488,7 +488,9 @@ def refresh_services(quiet: bool = False) -> int:
         # Services is one flat list with no nesting, so only the top-level
         # presets get their own entry — 94 of them would bury every other
         # app's services. The picker entry below covers the families.
-        for preset in [p for p in settings.presets if not p.folder_path]:
+        from fileconverter.presets import sanitise_name
+        for preset in [p for p in settings.presets
+                       if not p.folder_path and sanitise_name(p.name) == p.name]:
             # Bundle names come from preset names; strip path separators.
             safe = preset.name.replace("/", " - ").replace(":", " ")
             command = (f"nohup {launcher} --conversion-preset "

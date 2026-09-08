@@ -123,6 +123,32 @@ def _launch_settings():
         log.error(f"Failed to launch settings: {e}")
 
 
+def _compressible(presets, extensions) -> bool:
+    """Whether the compression dialog has anything to offer this selection.
+
+    Read from the Compress presets rather than hardcoded, so a user who edits
+    them changes the menu entry too, and the entry never appears on a file the
+    dialog would only refuse.
+    """
+    for preset in presets:
+        if not str(preset.get("name", "")).startswith("Compress/"):
+            continue
+        accepted = {str(e).lower().lstrip(".") for e in preset.get("input_types", [])}
+        if extensions <= accepted:
+            return True
+    return False
+
+
+def _launch_compress(file_paths):
+    """Open the compression dialog for the selection."""
+    cmd = _build_cmd(["--compress"] + list(file_paths))
+    log.info(f"Launching compress dialog for {len(file_paths)} file(s)")
+    try:
+        subprocess.Popen(cmd, start_new_session=True, env=_get_env())
+    except Exception as e:
+        log.error(f"Failed to launch compress dialog: {e}")
+
+
 class FileConverterMenuProvider(GObject.GObject, Nautilus.MenuProvider):
     """Nautilus context menu extension for File Converter."""
 
@@ -223,6 +249,20 @@ class FileConverterMenuProvider(GObject.GObject, Nautilus.MenuProvider):
         sep.set_property("sensitive", False)
         submenu.append_item(sep)
 
+        # Compressing cannot be a preset click: the interesting input is a
+        # number the user has in mind ("it has to fit in 25 MB"), so it needs a
+        # dialog. Shown only when something in the selection can actually be
+        # compressed, which is what the Compress presets accept.
+        if _compressible(presets, extensions):
+            compress_item = Nautilus.MenuItem(
+                name="FileConverter::Compress",
+                label="Compress (custom)...",
+                tip="Compress to a chosen size or quality",
+            )
+            compress_item.connect("activate", self._on_compress_activate,
+                                  file_paths)
+            submenu.append_item(compress_item)
+
         settings_item = Nautilus.MenuItem(
             name="FileConverter::Settings",
             label="Configure presets...",
@@ -235,6 +275,9 @@ class FileConverterMenuProvider(GObject.GObject, Nautilus.MenuProvider):
 
     def _on_preset_activate(self, _item, preset_name, file_paths):
         _launch_conversion(preset_name, file_paths)
+
+    def _on_compress_activate(self, _item, file_paths):
+        _launch_compress(file_paths)
 
     def _on_settings_activate(self, _item):
         _launch_settings()

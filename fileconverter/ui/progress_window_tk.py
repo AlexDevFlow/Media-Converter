@@ -52,7 +52,7 @@ class JobRow(ttk.Frame):
         self.filename_label.grid(row=0, column=0, sticky="ew")
 
         self.output_label = ttk.Label(
-            top, text=f"→ {job.preset.output_type.upper()}", foreground="gray")
+            top, text=f"→ {job.output_type.upper()}", foreground="gray")
         self.output_label.grid(row=0, column=1, padx=8)
 
         self.cancel_btn = ttk.Button(top, text=_("Cancel"), command=self._on_cancel)
