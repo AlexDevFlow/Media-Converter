@@ -224,7 +224,17 @@ fileconverter --install
 
 # Remove everything
 fileconverter --uninstall
+
+# Share your presets with someone else
+fileconverter --export-presets my-presets.yaml
+
+# Merge someone's presets into yours (also accepts a whole settings.yaml)
+fileconverter --import-presets their-presets.yaml
 ```
+
+The exported file carries presets and nothing else — no paths, no language, no
+window preferences. Importing merges by name and reports what actually changed,
+so the presets that differ aren't buried under the ones that didn't.
 
 ## Default Presets
 
@@ -277,6 +287,28 @@ fileconverter --uninstall
 | To Html | HTML | HTML via LibreOffice |
 | To Csv | CSV | From spreadsheets via LibreOffice |
 
+### Preset families
+
+Seven groups that apply a transformation and then convert. Each one covers the
+outputs that make sense for it — the two scale-to-height families are video only.
+
+| Family | Members | What it does |
+|--------|---------|--------------|
+| Rotate left | Mkv, Mp4, Mp4 (low quality), Webm, Ogv, Avi, Png, Webp, Jpg | Rotates 90° counter-clockwise |
+| Rotate right | Mkv, Mp4, Mp4 (low quality), Webm, Ogv, Avi, Png, Webp, Jpg | Rotates 90° clockwise |
+| Scale 25% | Mkv, Mp4, Webm, Ogv, Avi, Png, Webp, Jpg | Quarter size |
+| Scale 75% | Mkv, Mp4, Webm, Ogv, Avi, Png, Webp, Jpg | Three-quarter size |
+| Scale 720p | Mkv, Mp4, Webm, Ogv, Avi | Height 720, width follows the source aspect ratio |
+| Scale 1080p | Mkv, Mp4, Webm, Ogv, Avi | Height 1080, width follows the source aspect ratio |
+| Tempo - Pitch | Mp3 (25% slower / faster, pitched ±1 semitone) | Speed without pitch, or pitch without speed |
+
+The two scale-to-height families never upscale: a source already at or below the
+target is converted unchanged.
+
+Menus that can nest — GNOME's Nautilus, the macOS Finder submenu — show these as
+seven folders. Nemo and Dolphin can't nest, so they list the top-level presets
+plus a **More presets...** entry that opens the picker.
+
 All presets are customizable in the settings window or directly in `~/.config/fileconverter/settings.yaml`. When upgrading from an older version, missing default presets are added automatically on next launch (your customisations are preserved).
 
 ## Settings
@@ -289,13 +321,26 @@ Or from the context menu: **File Converter > Configure presets...**
 
 ### What you can configure
 
-**Global:** max simultaneous conversions, auto-close window, hardware acceleration (Off / Auto / NVENC / VAAPI), UI language.
+**Global:** max simultaneous conversions, auto-close window, run at low priority, hardware acceleration (Off / Auto / NVENC / VAAPI / VideoToolbox on macOS), UI language.
 
 **Per-preset:** output format, video codec (H.264/H.265/AV1/ProRes), input file types, video quality/encoding speed/scale/rotation, audio bitrate/VBR/CBR/channels, image quality/scale/rotation, output filename template, post-conversion action, custom FFmpeg command override.
 
 ### Config file
 
-Settings are stored in YAML at `~/.config/fileconverter/settings.yaml`. Example preset:
+Settings are stored in YAML at `~/.config/fileconverter/settings.yaml`. The
+global keys:
+
+```yaml
+max_simultaneous_conversions: 2   # 1-16
+exit_when_done: true
+exit_delay_seconds: 3
+hardware_acceleration: off        # off | auto | nvenc | vaapi | videotoolbox
+language: auto                    # auto, or a locale code like it_IT
+conversion_niceness: 0            # 0 = normal. 1-19 yields CPU to everything
+                                  # else; the settings checkbox writes 10.
+```
+
+Example preset:
 
 ```yaml
 presets:
@@ -374,9 +419,10 @@ GPU-accelerated video encoding for MP4 and MKV output:
 | **Auto** | Auto-detect | Probes your system, picks the best available |
 | **NVENC** | NVIDIA | Requires NVIDIA GPU + drivers |
 | **VAAPI** | AMD / Intel | Works with Mesa drivers on most Linux systems |
+| **VideoToolbox** | Apple silicon / Intel Mac | macOS only |
 
 ```yaml
-hardware_acceleration: auto  # off | auto | nvenc | vaapi
+hardware_acceleration: auto  # off | auto | nvenc | vaapi | videotoolbox
 ```
 
 If hardware encoding fails, the app falls back to software encoding automatically.
