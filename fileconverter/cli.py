@@ -323,6 +323,16 @@ def main() -> None:
         from fileconverter.presets import ConversionPreset
         try:
             data = json.loads(args.preset_json)
+            # from_dict indexes straight into the mapping, so a payload that
+            # is a bare string or null reaches it as one and comes back as an
+            # AttributeError — a traceback where this block is trying to print
+            # a sentence. Check the shape before handing it over.
+            if not isinstance(data, (dict, list)):
+                raise TypeError(f"expected an object or a list, got "
+                                f"{type(data).__name__}")
+            if isinstance(data, list) and not all(
+                    isinstance(d, dict) for d in data):
+                raise TypeError("every entry must be an object")
             if isinstance(data, list):
                 per_file_presets = [ConversionPreset.from_dict(d) for d in data]
                 if len(per_file_presets) != len(files):
@@ -334,7 +344,7 @@ def main() -> None:
                 preset = per_file_presets[0]
             else:
                 preset = ConversionPreset.from_dict(data)
-        except (ValueError, TypeError, KeyError) as e:
+        except (ValueError, TypeError, KeyError, AttributeError) as e:
             print(_("Error: --preset-json is not a valid preset: {error}")
                   .format(error=e), file=sys.stderr)
             sys.exit(1)

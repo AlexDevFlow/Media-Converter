@@ -279,3 +279,21 @@ def test_a_preset_list_of_the_wrong_length_is_refused(tmp_path, detailed_video):
 
     assert result.returncode != 0
     assert "2" in result.stderr and "1" in result.stderr
+
+
+@pytest.mark.parametrize("payload", ["null", '"a string"', "123", "[null]", "[1,2]"])
+def test_a_malformed_preset_json_shape_is_a_message_not_a_traceback(
+        payload, tmp_path, detailed_video):
+    """from_dict indexes straight into the mapping, so a bare string or null
+    came back as an AttributeError — a traceback from the block whose whole
+    job is to print a sentence instead."""
+    src = tmp_path / "clip.mkv"
+    shutil.copy(detailed_video, src)
+    env = dict(os.environ, PYTHONPATH=os.getcwd())
+    result = subprocess.run(
+        [sys.executable, "-m", "fileconverter", "--preset-json", payload, str(src)],
+        capture_output=True, text=True, env=env, timeout=60)
+
+    assert result.returncode != 0
+    assert "Traceback" not in result.stderr, result.stderr
+    assert "--preset-json" in result.stderr
