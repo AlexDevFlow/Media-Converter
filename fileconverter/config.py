@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from fileconverter.i18n import _
 from fileconverter.presets import ConversionPreset
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "fileconverter"
@@ -202,6 +203,98 @@ def load_settings() -> Settings:
         return defaults
 
     return Settings()
+
+
+PRESET_FILE_KEY = "fileconverter_presets"
+PRESET_FILE_VERSION = 1
+
+
+def export_presets(path, presets: list[ConversionPreset]) -> int:
+    """Write presets to a shareable file. Returns how many were written.
+
+    A standalone file rather than a copy of settings.yaml: it carries no paths,
+    no language, no window preferences — nothing personal, and nothing that
+    would make sense only on the machine it came from.
+    """
+    if not presets:
+        raise ValueError(_("There are no presets to export."))
+    data = {
+        PRESET_FILE_KEY: PRESET_FILE_VERSION,
+        "presets": [p.to_dict() for p in presets],
+    }
+    path = Path(path).expanduser()
+    if path.parent and not path.parent.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        yaml.dump(data, f, default_flow_style=False, sort_keys=False,
+                  allow_unicode=True)
+    return len(presets)
+
+
+def read_preset_file(path) -> list[ConversionPreset]:
+    """Parse an exported preset file into presets.
+
+    Also accepts a whole settings.yaml, because "send me your settings file" is
+    what people will actually do. Malformed entries are skipped rather than
+    fatal — one bad preset in a shared file shouldn't cost the user the other
+    nineteen. Raises ValueError, with a message worth showing, when there is
+    nothing usable at all.
+    """
+    path = Path(path).expanduser()
+    try:
+        with open(path, "r") as f:
+            data = yaml.safe_load(f)
+    except FileNotFoundError:
+        raise ValueError(_("File not found: {path}").format(path=path))
+    except (OSError, yaml.YAMLError) as e:
+        raise ValueError(_("Could not read {path}: {error}").format(path=path, error=e))
+
+    if not isinstance(data, dict):
+        raise ValueError(_("{path} is not a preset file.").format(path=path))
+    raw = data.get("presets")
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(_("{path} contains no presets.").format(path=path))
+
+    presets = []
+    for p in raw:
+        if not isinstance(p, dict) or not p.get("name") or not p.get("output_type"):
+            continue
+        try:
+            presets.append(ConversionPreset.from_dict(p))
+        except (TypeError, ValueError, KeyError):
+            continue
+    if not presets:
+        raise ValueError(_("{path} contains no usable presets.").format(path=path))
+    return presets
+
+
+def import_presets(path, settings: Settings | None = None):
+    """Merge presets from a file into the settings, and save.
+
+    Matching is by name: an imported preset replaces the one it shares a name
+    with, and is appended otherwise. Replacing is the point — the reason to
+    import someone's "To Mp4" is to get their "To Mp4" — and a preset the user
+    had previously deleted comes back, since save_settings derives the removed
+    list from what is present.
+
+    Returns (added, updated) as lists of names.
+    """
+    incoming = read_preset_file(path)
+    settings = settings if settings is not None else load_settings()
+
+    by_name = {p.name: i for i, p in enumerate(settings.presets)}
+    added, updated = [], []
+    for p in incoming:
+        if p.name in by_name:
+            settings.presets[by_name[p.name]] = p
+            updated.append(p.name)
+        else:
+            by_name[p.name] = len(settings.presets)
+            settings.presets.append(p)
+            added.append(p.name)
+
+    save_settings(settings)
+    return added, updated
 
 
 def save_settings(settings: Settings) -> None:

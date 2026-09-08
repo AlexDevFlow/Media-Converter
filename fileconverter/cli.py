@@ -29,6 +29,10 @@ def _parse_args() -> argparse.Namespace:
                     help="Open the settings window")
     p.add_argument("--pick", action="store_true",
                     help="Open the preset picker for the given files")
+    p.add_argument("--export-presets", dest="export_presets", metavar="FILE",
+                    help="Write your conversion presets to a shareable file")
+    p.add_argument("--import-presets", dest="import_presets", metavar="FILE",
+                    help="Merge conversion presets from a file into your settings")
     p.add_argument("--install", action="store_true",
                     help="Set up context menu integration and dependencies")
     p.add_argument("--uninstall", action="store_true",
@@ -71,6 +75,43 @@ def _self_check() -> None:
         print(f"self-check FAILED — missing presets: {missing}", file=sys.stderr)
         sys.exit(1)
     print("self-check OK")
+
+
+def _export_presets(path: str) -> None:
+    from fileconverter.config import export_presets
+    settings = load_settings()
+    try:
+        n = export_presets(path, settings.presets)
+    except (ValueError, OSError) as e:
+        print(_("Could not export presets: {error}").format(error=e), file=sys.stderr)
+        sys.exit(1)
+    print(_("Exported {count} presets to {path}").format(count=n, path=path))
+
+
+def _summarise_names(names: list[str], limit: int = 8) -> str:
+    """Names, or the first few and a count — importing a whole exported set
+    would otherwise print ninety of them."""
+    if len(names) <= limit:
+        return ", ".join(names)
+    return _("{names} and {count} more").format(
+        names=", ".join(names[:limit]), count=len(names) - limit)
+
+
+def _import_presets(path: str) -> None:
+    from fileconverter.config import import_presets
+    try:
+        added, updated = import_presets(path)
+    except (ValueError, OSError) as e:
+        print(_("Could not import presets: {error}").format(error=e), file=sys.stderr)
+        sys.exit(1)
+    if added:
+        print(_("Added {count}: {names}").format(
+            count=len(added), names=_summarise_names(added)))
+    if updated:
+        print(_("Replaced {count}: {names}").format(
+            count=len(updated), names=_summarise_names(updated)))
+    if not added and not updated:
+        print(_("Nothing to import — those presets are already in your settings."))
 
 
 def _collect_files(args: argparse.Namespace) -> list[str]:
@@ -161,6 +202,14 @@ def main() -> None:
     # --self-check (diagnostic: verify bundled presets load)
     if args.self_check:
         _self_check()
+        return
+
+    # --export-presets / --import-presets
+    if args.export_presets:
+        _export_presets(args.export_presets)
+        return
+    if args.import_presets:
+        _import_presets(args.import_presets)
         return
 
     # --install
