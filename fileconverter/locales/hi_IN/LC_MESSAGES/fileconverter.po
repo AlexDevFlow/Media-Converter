@@ -4,6 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: fileconverter 1.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/AlexDevFlow/Media-Converter/issues\n"
+"POT-Creation-Date: 2026-09-08 14:37+0200\n"
 "PO-Revision-Date: 2026-04-17 00:00+0000\n"
 "Last-Translator: File Converter project\n"
 "Language-Team: hi_IN\n"
@@ -12,258 +14,515 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Add"
-msgstr "जोड़ें"
+#: fileconverter/cli.py:86
+#, python-brace-format
+msgid "Could not export presets: {error}"
+msgstr ""
 
-msgid "After conversion:"
-msgstr "रूपांतरण के बाद:"
+#: fileconverter/cli.py:88
+#, python-brace-format
+msgid "Exported {count} presets to {path}"
+msgstr ""
 
-msgid "Language:"
-msgstr "भाषा:"
+#: fileconverter/cli.py:96
+#, python-brace-format
+msgid "{names} and {count} more"
+msgstr ""
 
-msgid "System default"
-msgstr "सिस्टम डिफ़ॉल्ट"
+#: fileconverter/cli.py:105
+#, python-brace-format
+msgid "Could not import presets: {error}"
+msgstr ""
 
-msgid "System default ({name})"
-msgstr "सिस्टम डिफ़ॉल्ट ({name})"
+#: fileconverter/cli.py:108
+#, python-brace-format
+msgid "Added {count}: {names}"
+msgstr ""
 
-msgid "Audio Bitrate"
-msgstr "ऑडियो बिटरेट"
+#: fileconverter/cli.py:111
+#, python-brace-format
+msgid "Replaced {count}: {names}"
+msgstr ""
 
-msgid "Auto-close when done"
-msgstr "पूर्ण होने पर स्वतः बंद करें"
+#: fileconverter/cli.py:116
+#, python-brace-format
+msgid "Already identical: {count}"
+msgstr ""
 
-msgid "Auto-detect"
-msgstr "स्वतः पहचान"
+#: fileconverter/cli.py:118
+msgid "Nothing to import — those presets are already in your settings."
+msgstr ""
 
-msgid "Available presets:"
-msgstr "उपलब्ध प्रीसेट:"
-
-msgid "Cancel"
-msgstr "रद्द करें"
-
-msgid "Cancelled"
-msgstr "रद्द किया गया"
-
-msgid "Cancelling..."
-msgstr "रद्द किया जा रहा है..."
-
-msgid "Complete"
-msgstr "पूर्ण"
-
-msgid "Conversion"
-msgstr "रूपांतरण"
-
-msgid "Conversion settings:"
-msgstr "रूपांतरण सेटिंग्स:"
-
-msgid "Convert"
-msgstr "रूपांतरित करें"
-
-msgid "Convert files"
-msgstr "फ़ाइलें रूपांतरित करें"
-
-msgid "Converting document..."
-msgstr "दस्तावेज़ रूपांतरित हो रहा है..."
-
-msgid "Converting to image..."
-msgstr "छवि में रूपांतरित हो रहा है..."
-
-msgid "Converting..."
-msgstr "रूपांतरित हो रहा है..."
-
-msgid "Creating GIF..."
-msgstr "GIF बनाया जा रहा है..."
-
-msgid "Done"
-msgstr "हो गया"
-
-msgid "Done: {name} → {path}"
-msgstr "हो गया: {name} → {path}"
-
-msgid "Enable Audio"
-msgstr "ऑडियो सक्षम करें"
-
-msgid "Encoding Speed"
-msgstr "एन्कोडिंग गति"
-
+#: fileconverter/cli.py:132
+#, python-brace-format
 msgid "Error reading input file list: {error}"
 msgstr "इनपुट फ़ाइल सूची पढ़ने में त्रुटि: {error}"
 
-msgid "Error: --conversion-preset is required."
-msgstr "त्रुटि: --conversion-preset आवश्यक है।"
-
-msgid "Error: file not found: {path}"
-msgstr "त्रुटि: फ़ाइल नहीं मिली: {path}"
-
-msgid "Error: no input files specified."
-msgstr "त्रुटि: कोई इनपुट फ़ाइल निर्दिष्ट नहीं।"
-
-msgid "Error: preset '{name}' not found."
-msgstr "त्रुटि: प्रीसेट '{name}' नहीं मिला।"
-
-msgid "Exporting to PDF..."
-msgstr "PDF में निर्यात हो रहा है..."
-
+#: fileconverter/cli.py:159 fileconverter/cli.py:341
+#, python-brace-format
 msgid "FAILED: {name} — {error}"
 msgstr "विफल: {name} — {error}"
 
-msgid "Failed"
-msgstr "विफल"
+#: fileconverter/cli.py:164 fileconverter/cli.py:183
+#, python-brace-format
+msgid "Done: {name} → {path}"
+msgstr "हो गया: {name} → {path}"
 
-msgid "File Converter — Select Preset"
-msgstr "File Converter — प्रीसेट चुनें"
-
-msgid "File Converter — Settings"
-msgstr "File Converter — सेटिंग्स"
-
-msgid "File Converter — Settings (saved)"
-msgstr "File Converter — सेटिंग्स (सहेजी गई)"
-
-msgid "File Converter — Settings *"
-msgstr "File Converter — सेटिंग्स *"
-
-msgid "File Converter is not set up yet. Running setup..."
-msgstr "File Converter अभी सेट अप नहीं है। सेटअप चलाया जा रहा है..."
-
-msgid "GPU accel:"
-msgstr "GPU त्वरण:"
-
-msgid "GTK 4 is required for the settings window."
-msgstr "सेटिंग्स विंडो के लिए GTK 4 आवश्यक है।"
-
-msgid "GTK not available, running headless."
-msgstr "GTK उपलब्ध नहीं, बिना इंटरफ़ेस चल रहा है।"
-
-msgid "Global"
-msgstr "वैश्विक"
-
-msgid "HW failed, retrying with software..."
-msgstr "HW विफल, सॉफ्टवेयर से पुनः प्रयास..."
-
-msgid "Hardware acceleration: {mode}"
-msgstr "हार्डवेयर त्वरण: {mode}"
-
-msgid "Image Quality (0-100)"
-msgstr "छवि गुणवत्ता (0-100)"
-
-msgid "Image Scale"
-msgstr "छवि स्केल"
-
-msgid "Indexing colors"
-msgstr "रंग अनुक्रमित हो रहे हैं"
-
-msgid "Input types:"
-msgstr "इनपुट प्रकार:"
-
-msgid "Keep open"
-msgstr "खुला रखें"
-
-msgid "Max jobs:"
-msgstr "अधिकतम कार्य:"
-
-msgid "NVENC (NVIDIA)"
-msgstr "NVENC (NVIDIA)"
-
-msgid "Name:"
-msgstr "नाम:"
-
-msgid "New Preset"
-msgstr "नया प्रीसेट"
-
-msgid "No compatible presets"
-msgstr "कोई संगत प्रीसेट नहीं"
-
-msgid "No presets support all selected file types: {types}"
-msgstr "कोई प्रीसेट सभी चयनित फ़ाइल प्रकारों का समर्थन नहीं करता: {types}"
-
-msgid "Off"
-msgstr "बंद"
-
-msgid "Open settings"
-msgstr "सेटिंग्स खोलें"
-
-msgid "Or right-click files in your file manager!"
-msgstr "या अपने फ़ाइल प्रबंधक में फ़ाइलों पर दायाँ-क्लिक करें!"
-
-msgid "Output template:"
-msgstr "आउटपुट टेम्पलेट:"
-
-msgid "Output:"
-msgstr "आउटपुट:"
-
-msgid "Page {current}/{total}"
-msgstr "पृष्ठ {current}/{total}"
-
-msgid "Preparing image..."
-msgstr "छवि तैयार की जा रही है..."
-
-msgid "Preparing..."
-msgstr "तैयार किया जा रहा है..."
-
-msgid "Presets"
-msgstr "प्रीसेट"
-
-msgid "Queued..."
-msgstr "कतार में..."
-
-msgid "Re-run setup"
-msgstr "सेटअप पुनः चलाएँ"
-
-msgid "Remove"
-msgstr "हटाएँ"
-
-msgid "Remove integration"
-msgstr "एकीकरण हटाएँ"
-
-msgid "Rotation (degrees)"
-msgstr "घुमाव (डिग्री)"
-
-msgid "Save"
-msgstr "सहेजें"
-
-msgid "Select a preset to edit"
-msgstr "संपादित करने के लिए प्रीसेट चुनें"
-
-msgid "Unknown error"
-msgstr "अज्ञात त्रुटि"
-
-msgid "Usage:"
-msgstr "उपयोग:"
-
-msgid "VAAPI (AMD/Intel)"
-msgstr "VAAPI (AMD/Intel)"
-
-msgid "Variables: (p) path, (f) filename, (o) output ext, (i) input ext"
-msgstr "चर: (p) पथ, (f) फ़ाइल नाम, (o) आउटपुट एक्सट., (i) इनपुट एक्सट."
-
-msgid "Video Quality (0-63)"
-msgstr "वीडियो गुणवत्ता (0-63)"
-
-msgid "Video Scale"
-msgstr "वीडियो स्केल"
-
-msgid "Waiting..."
-msgstr "प्रतीक्षा..."
-
-msgid "{count} file selected"
-msgstr "{count} फ़ाइल चयनित"
-
-msgid "{count} files selected"
-msgstr "{count} फ़ाइलें चयनित"
-
-msgid "{done}/{total} completed"
-msgstr "{done}/{total} पूर्ण"
-
+#: fileconverter/cli.py:177 fileconverter/ui/native_ui.py:159
+#: fileconverter/ui/progress_window.py:204
+#: fileconverter/ui/progress_window_tk.py:208
+#, python-brace-format
 msgid "{done}/{total} completed, {failed} failed"
 msgstr "{done}/{total} पूर्ण, {failed} विफल"
 
-msgid "{minutes}m {seconds}s remaining"
-msgstr "{minutes}मि {seconds}से शेष"
+#: fileconverter/cli.py:188 fileconverter/ui/native_ui.py:161
+#: fileconverter/ui/progress_window.py:206
+#: fileconverter/ui/progress_window_tk.py:210
+#, python-brace-format
+msgid "{done}/{total} completed"
+msgstr "{done}/{total} पूर्ण"
 
+#: fileconverter/cli.py:237
+msgid "A GUI toolkit (GTK 4 or tkinter) is required for the settings window."
+msgstr ""
+
+#: fileconverter/cli.py:248 fileconverter/cli.py:283
+msgid "Error: no input files specified."
+msgstr "त्रुटि: कोई इनपुट फ़ाइल निर्दिष्ट नहीं।"
+
+#: fileconverter/cli.py:259
+msgid "File Converter is not set up yet. Running setup..."
+msgstr "File Converter अभी सेट अप नहीं है। सेटअप चलाया जा रहा है..."
+
+#: fileconverter/cli.py:267
+msgid "Usage:"
+msgstr "उपयोग:"
+
+#: fileconverter/cli.py:268
+msgid "Convert files"
+msgstr "फ़ाइलें रूपांतरित करें"
+
+#: fileconverter/cli.py:269
+msgid "Open settings"
+msgstr "सेटिंग्स खोलें"
+
+#: fileconverter/cli.py:270
+msgid "Re-run setup"
+msgstr "सेटअप पुनः चलाएँ"
+
+#: fileconverter/cli.py:271
+msgid "Remove integration"
+msgstr "एकीकरण हटाएँ"
+
+#: fileconverter/cli.py:273
+msgid "Or right-click files in your file manager!"
+msgstr "या अपने फ़ाइल प्रबंधक में फ़ाइलों पर दायाँ-क्लिक करें!"
+
+#: fileconverter/cli.py:277
+msgid "Error: --conversion-preset is required."
+msgstr "त्रुटि: --conversion-preset आवश्यक है।"
+
+#: fileconverter/cli.py:288
+#, python-brace-format
+msgid "Error: file not found: {path}"
+msgstr "त्रुटि: फ़ाइल नहीं मिली: {path}"
+
+#: fileconverter/cli.py:299
+#, python-brace-format
+msgid "Error: preset '{name}' not found."
+msgstr "त्रुटि: प्रीसेट '{name}' नहीं मिला।"
+
+#: fileconverter/cli.py:300
+msgid "Available presets:"
+msgstr "उपलब्ध प्रीसेट:"
+
+#: fileconverter/cli.py:309
+#, python-brace-format
+msgid "Hardware acceleration: {mode}"
+msgstr "हार्डवेयर त्वरण: {mode}"
+
+#: fileconverter/cli.py:318
+msgid "No GUI toolkit available, running headless."
+msgstr ""
+
+#: fileconverter/cli.py:330
+msgid ""
+"The progress window did not run the conversion; falling back to headless."
+msgstr ""
+
+#: fileconverter/config.py:224
+msgid "There are no presets to export."
+msgstr ""
+
+#: fileconverter/config.py:252
+#, python-brace-format
+msgid "File not found: {path}"
+msgstr ""
+
+#: fileconverter/config.py:254
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr ""
+
+#: fileconverter/config.py:257
+#, python-brace-format
+msgid "{path} is not a preset file."
+msgstr ""
+
+#: fileconverter/config.py:260
+#, python-brace-format
+msgid "{path} contains no presets."
+msgstr ""
+
+#: fileconverter/config.py:271
+#, python-brace-format
+msgid "{path} contains no usable presets."
+msgstr ""
+
+#: fileconverter/jobs/base.py:37
+msgid "Preparing..."
+msgstr "तैयार किया जा रहा है..."
+
+#: fileconverter/jobs/base.py:137 fileconverter/jobs/base.py:138
+#: fileconverter/jobs/base.py:154 fileconverter/jobs/base.py:170
+#: fileconverter/jobs/base.py:171
+msgid "Cancelled"
+msgstr "रद्द किया गया"
+
+#: fileconverter/jobs/base.py:149
+msgid "Converting..."
+msgstr "रूपांतरित हो रहा है..."
+
+#: fileconverter/jobs/base.py:159
+msgid "Done"
+msgstr "हो गया"
+
+#: fileconverter/jobs/base.py:176 fileconverter/jobs/base.py:272
+#: fileconverter/jobs/base.py:289 fileconverter/ui/native_ui.py:132
+#: fileconverter/ui/progress_window.py:93
+#: fileconverter/ui/progress_window_tk.py:106
+msgid "Failed"
+msgstr "विफल"
+
+#: fileconverter/jobs/ffmpeg.py:396 fileconverter/jobs/ffmpeg.py:444
+#: fileconverter/jobs/ffmpeg.py:620 fileconverter/jobs/ffmpeg.py:635
+#: fileconverter/jobs/ffmpeg.py:640 fileconverter/jobs/ffmpeg.py:667
+#: fileconverter/jobs/ffmpeg.py:697 fileconverter/jobs/ffmpeg.py:707
+#: fileconverter/jobs/ffmpeg.py:715 fileconverter/jobs/ffmpeg.py:723
+#: fileconverter/jobs/ffmpeg.py:731 fileconverter/jobs/ffmpeg.py:739
+#: fileconverter/jobs/ffmpeg.py:746 fileconverter/jobs/ffmpeg.py:759
+#: fileconverter/jobs/ffmpeg.py:875 fileconverter/jobs/ffmpeg.py:895
+#: fileconverter/jobs/ffmpeg.py:913 fileconverter/jobs/ffmpeg.py:919
+#: fileconverter/jobs/ffmpeg.py:937 fileconverter/jobs/ffmpeg.py:944
+#: fileconverter/jobs/ffmpeg.py:962
+msgid "Conversion"
+msgstr "रूपांतरण"
+
+#: fileconverter/jobs/ffmpeg.py:405
+msgid "This file has no audio track to convert."
+msgstr ""
+
+#: fileconverter/jobs/ffmpeg.py:656
+msgid "Indexing colors"
+msgstr "रंग अनुक्रमित हो रहे हैं"
+
+#: fileconverter/jobs/ffmpeg.py:971
+msgid "HW failed, retrying with software..."
+msgstr "HW विफल, सॉफ्टवेयर से पुनः प्रयास..."
+
+#: fileconverter/jobs/gif.py:31
+msgid "Preparing image..."
+msgstr "छवि तैयार की जा रही है..."
+
+#: fileconverter/jobs/gif.py:54 fileconverter/jobs/gif.py:66
+msgid "Creating GIF..."
+msgstr "GIF बनाया जा रहा है..."
+
+#: fileconverter/jobs/imagemagick.py:131
+#, python-brace-format
+msgid "Page {current}/{total}"
+msgstr "पृष्ठ {current}/{total}"
+
+#: fileconverter/jobs/libreoffice.py:94 fileconverter/jobs/libreoffice.py:146
+msgid "Converting document..."
+msgstr "दस्तावेज़ रूपांतरित हो रहा है..."
+
+#: fileconverter/jobs/libreoffice.py:175
+msgid "Exporting to PDF..."
+msgstr "PDF में निर्यात हो रहा है..."
+
+#: fileconverter/jobs/libreoffice.py:196
+msgid "Converting to image..."
+msgstr "छवि में रूपांतरित हो रहा है..."
+
+#: fileconverter/ui/native_ui.py:130 fileconverter/ui/progress_window.py:88
+#: fileconverter/ui/progress_window_tk.py:101
+msgid "Complete"
+msgstr "पूर्ण"
+
+#: fileconverter/ui/native_ui.py:136 fileconverter/ui/progress_window.py:78
+#: fileconverter/ui/progress_window_tk.py:91
+#, python-brace-format
 msgid "{seconds}s remaining"
 msgstr "{seconds}से शेष"
 
+#: fileconverter/ui/native_ui.py:138 fileconverter/ui/progress_window.py:80
+#: fileconverter/ui/progress_window_tk.py:93
+#, python-brace-format
+msgid "{minutes}m {seconds}s remaining"
+msgstr "{minutes}मि {seconds}से शेष"
+
+#: fileconverter/ui/native_ui.py:148 fileconverter/ui/progress_window.py:94
+#: fileconverter/ui/progress_window_tk.py:108
+msgid "Unknown error"
+msgstr "अज्ञात त्रुटि"
+
+#: fileconverter/ui/native_ui.py:150 fileconverter/ui/progress_window.py:98
+#: fileconverter/ui/progress_window_tk.py:111
+msgid "Queued..."
+msgstr "कतार में..."
+
+#: fileconverter/ui/native_ui.py:174 fileconverter/ui/progress_window.py:43
+#: fileconverter/ui/progress_window_tk.py:58
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: fileconverter/ui/native_ui.py:175 fileconverter/ui/progress_window.py:64
+#: fileconverter/ui/progress_window_tk.py:79
+msgid "Cancelling..."
+msgstr "रद्द किया जा रहा है..."
+
+#: fileconverter/ui/native_ui.py:176 fileconverter/ui/progress_window.py:130
+#: fileconverter/ui/progress_window_tk.py:157
+msgid "Keep open"
+msgstr "खुला रखें"
+
+#: fileconverter/ui/native_ui.py:177 fileconverter/ui/progress_window.py:54
+#: fileconverter/ui/progress_window_tk.py:70
+msgid "Waiting..."
+msgstr "प्रतीक्षा..."
+
+#: fileconverter/ui/native_ui.py:279 fileconverter/ui/progress_window.py:211
+#: fileconverter/ui/progress_window_tk.py:228
+#, python-brace-format
 msgid "{status} — closing in {seconds}s"
 msgstr "{status} — {seconds}से में बंद"
 
+#: fileconverter/ui/native_ui.py:298 fileconverter/ui/settings_window.py:262
+#: fileconverter/ui/settings_window_tk.py:251
+#, python-brace-format
+msgid "System default ({name})"
+msgstr "सिस्टम डिफ़ॉल्ट ({name})"
+
+#: fileconverter/ui/native_ui.py:299 fileconverter/ui/settings_window.py:263
+#: fileconverter/ui/settings_window_tk.py:252
+msgid "System default"
+msgstr "सिस्टम डिफ़ॉल्ट"
+
+#: fileconverter/ui/native_ui.py:305 fileconverter/ui/settings_window.py:72
+#: fileconverter/ui/settings_window_tk.py:82
+msgid "Video Codec"
+msgstr ""
+
+#: fileconverter/ui/native_ui.py:307 fileconverter/ui/settings_window.py:73
+#: fileconverter/ui/settings_window_tk.py:83
+msgid "Video Quality (0-63)"
+msgstr "वीडियो गुणवत्ता (0-63)"
+
+#: fileconverter/ui/native_ui.py:309 fileconverter/ui/settings_window.py:74
+#: fileconverter/ui/settings_window_tk.py:84
+msgid "Encoding Speed"
+msgstr "एन्कोडिंग गति"
+
+#: fileconverter/ui/native_ui.py:311 fileconverter/ui/settings_window.py:75
+#: fileconverter/ui/settings_window_tk.py:85
+msgid "Video Scale"
+msgstr "वीडियो स्केल"
+
+#: fileconverter/ui/native_ui.py:313 fileconverter/ui/settings_window.py:76
+#: fileconverter/ui/settings_window_tk.py:86
+msgid "Rotation (degrees)"
+msgstr "घुमाव (डिग्री)"
+
+#: fileconverter/ui/native_ui.py:315 fileconverter/ui/settings_window.py:77
+#: fileconverter/ui/settings_window_tk.py:87
+msgid "Audio Bitrate"
+msgstr "ऑडियो बिटरेट"
+
+#: fileconverter/ui/native_ui.py:317 fileconverter/ui/settings_window.py:78
+#: fileconverter/ui/settings_window_tk.py:88
+msgid "Image Quality (0-100)"
+msgstr "छवि गुणवत्ता (0-100)"
+
+#: fileconverter/ui/native_ui.py:319 fileconverter/ui/settings_window.py:79
+#: fileconverter/ui/settings_window_tk.py:89
+msgid "Image Scale"
+msgstr "छवि स्केल"
+
+#: fileconverter/ui/native_ui.py:321 fileconverter/ui/settings_window.py:80
+#: fileconverter/ui/settings_window_tk.py:90
+msgid "Enable Audio"
+msgstr "ऑडियो सक्षम करें"
+
+#: fileconverter/ui/native_ui.py:337 fileconverter/ui/settings_window.py:341
+#: fileconverter/ui/settings_window_tk.py:340
+msgid "New Preset"
+msgstr "नया प्रीसेट"
+
+#: fileconverter/ui/native_ui.py:347 fileconverter/ui/settings_window.py:186
+#: fileconverter/ui/settings_window.py:408
+#: fileconverter/ui/settings_window_tk.py:200
+#: fileconverter/ui/settings_window_tk.py:428
+msgid "File Converter — Settings"
+msgstr "File Converter — सेटिंग्स"
+
+#: fileconverter/ui/native_ui.py:348 fileconverter/ui/settings_window.py:412
+#: fileconverter/ui/settings_window_tk.py:433
+msgid "File Converter — Settings *"
+msgstr "File Converter — सेटिंग्स *"
+
+#: fileconverter/ui/native_ui.py:349 fileconverter/ui/settings_window.py:407
+#: fileconverter/ui/settings_window_tk.py:426
+msgid "File Converter — Settings (saved)"
+msgstr "File Converter — सेटिंग्स (सहेजी गई)"
+
+#: fileconverter/ui/native_ui.py:350 fileconverter/ui/settings_window.py:208
+#: fileconverter/ui/settings_window_tk.py:211
+msgid "Global"
+msgstr "वैश्विक"
+
+#: fileconverter/ui/native_ui.py:351 fileconverter/ui/settings_window.py:281
+#: fileconverter/ui/settings_window_tk.py:264
+msgid "Presets"
+msgstr "प्रीसेट"
+
+#: fileconverter/ui/native_ui.py:352 fileconverter/ui/settings_window.py:294
+#: fileconverter/ui/settings_window_tk.py:277
+msgid "Add"
+msgstr "जोड़ें"
+
+#: fileconverter/ui/native_ui.py:353 fileconverter/ui/settings_window.py:297
+#: fileconverter/ui/settings_window_tk.py:279
+msgid "Remove"
+msgstr "हटाएँ"
+
+#: fileconverter/ui/native_ui.py:354 fileconverter/ui/settings_window.py:194
+#: fileconverter/ui/settings_window_tk.py:281
+msgid "Save"
+msgstr "सहेजें"
+
+#: fileconverter/ui/native_ui.py:355 fileconverter/ui/settings_window.py:34
+#: fileconverter/ui/settings_window_tk.py:38
+msgid "Name:"
+msgstr "नाम:"
+
+#: fileconverter/ui/native_ui.py:356 fileconverter/ui/settings_window.py:42
+#: fileconverter/ui/settings_window_tk.py:46
+msgid "Output:"
+msgstr "आउटपुट:"
+
+#: fileconverter/ui/native_ui.py:357 fileconverter/ui/settings_window.py:51
+#: fileconverter/ui/settings_window_tk.py:56
+msgid "Input types:"
+msgstr "इनपुट प्रकार:"
+
+#: fileconverter/ui/native_ui.py:358 fileconverter/ui/settings_window.py:65
+#: fileconverter/ui/settings_window_tk.py:76
+msgid "Conversion settings:"
+msgstr "रूपांतरण सेटिंग्स:"
+
+#: fileconverter/ui/native_ui.py:359 fileconverter/ui/settings_window.py:122
+#: fileconverter/ui/settings_window_tk.py:133
+msgid "After conversion:"
+msgstr "रूपांतरण के बाद:"
+
+#: fileconverter/ui/native_ui.py:360 fileconverter/ui/settings_window.py:133
+#: fileconverter/ui/settings_window_tk.py:145
+msgid "Output template:"
+msgstr "आउटपुट टेम्पलेट:"
+
+#: fileconverter/ui/native_ui.py:361 fileconverter/ui/settings_window.py:135
+#: fileconverter/ui/settings_window_tk.py:153
+msgid "Variables: (p) path, (f) filename, (o) output ext, (i) input ext"
+msgstr "चर: (p) पथ, (f) फ़ाइल नाम, (o) आउटपुट एक्सट., (i) इनपुट एक्सट."
+
+#: fileconverter/ui/native_ui.py:362 fileconverter/ui/settings_window.py:231
+#: fileconverter/ui/settings_window_tk.py:215
+msgid "Max jobs:"
+msgstr "अधिकतम कार्य:"
+
+#: fileconverter/ui/native_ui.py:363 fileconverter/ui/settings_window.py:234
+#: fileconverter/ui/settings_window_tk.py:223
+msgid "Auto-close when done"
+msgstr "पूर्ण होने पर स्वतः बंद करें"
+
+#: fileconverter/ui/native_ui.py:364 fileconverter/ui/settings_window.py:244
+#: fileconverter/ui/settings_window_tk.py:233
+msgid "Run at low priority"
+msgstr ""
+
+#: fileconverter/ui/native_ui.py:365 fileconverter/ui/settings_window.py:256
+#: fileconverter/ui/settings_window_tk.py:237
+msgid "GPU accel:"
+msgstr "GPU त्वरण:"
+
+#: fileconverter/ui/native_ui.py:366 fileconverter/ui/settings_window.py:275
+#: fileconverter/ui/settings_window_tk.py:248
+msgid "Language:"
+msgstr "भाषा:"
+
+#: fileconverter/ui/native_ui.py:367 fileconverter/ui/settings_window.py:309
+#: fileconverter/ui/settings_window_tk.py:314
+msgid "Select a preset to edit"
+msgstr "संपादित करने के लिए प्रीसेट चुनें"
+
+#: fileconverter/ui/native_ui.py:433 fileconverter/ui/preset_picker.py:49
+#: fileconverter/ui/preset_picker_tk.py:45
+#, python-brace-format
+msgid "{count} file selected"
+msgstr "{count} फ़ाइल चयनित"
+
+#: fileconverter/ui/native_ui.py:434 fileconverter/ui/preset_picker.py:51
+#: fileconverter/ui/preset_picker_tk.py:47
+#, python-brace-format
+msgid "{count} files selected"
+msgstr "{count} फ़ाइलें चयनित"
+
+#: fileconverter/ui/native_ui.py:437 fileconverter/ui/preset_picker.py:36
+#: fileconverter/ui/preset_picker_tk.py:39
+msgid "File Converter — Select Preset"
+msgstr "File Converter — प्रीसेट चुनें"
+
+#: fileconverter/ui/native_ui.py:445 fileconverter/ui/preset_picker.py:98
+#: fileconverter/ui/preset_picker_tk.py:84
+msgid "Convert"
+msgstr "रूपांतरित करें"
+
+#: fileconverter/ui/picker.py:85 fileconverter/ui/preset_picker.py:140
+#: fileconverter/ui/preset_picker_tk.py:130
+msgid "No compatible presets"
+msgstr "कोई संगत प्रीसेट नहीं"
+
+#: fileconverter/ui/picker.py:86 fileconverter/ui/preset_picker.py:141
+#: fileconverter/ui/preset_picker_tk.py:131
+#, python-brace-format
+msgid "No presets support all selected file types: {types}"
+msgstr "कोई प्रीसेट सभी चयनित फ़ाइल प्रकारों का समर्थन नहीं करता: {types}"
+
+#~ msgid "Auto-detect"
+#~ msgstr "स्वतः पहचान"
+
+#~ msgid "GTK 4 is required for the settings window."
+#~ msgstr "सेटिंग्स विंडो के लिए GTK 4 आवश्यक है।"
+
+#~ msgid "GTK not available, running headless."
+#~ msgstr "GTK उपलब्ध नहीं, बिना इंटरफ़ेस चल रहा है।"
+
+#~ msgid "NVENC (NVIDIA)"
+#~ msgstr "NVENC (NVIDIA)"
+
+#~ msgid "Off"
+#~ msgstr "बंद"
+
+#~ msgid "VAAPI (AMD/Intel)"
+#~ msgstr "VAAPI (AMD/Intel)"

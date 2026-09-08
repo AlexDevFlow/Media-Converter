@@ -4,6 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: fileconverter 1.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/AlexDevFlow/Media-Converter/issues\n"
+"POT-Creation-Date: 2026-09-08 14:37+0200\n"
 "PO-Revision-Date: 2026-04-17 00:00+0000\n"
 "Last-Translator: File Converter project\n"
 "Language-Team: ko_KR\n"
@@ -12,258 +14,515 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Add"
-msgstr "추가"
+#: fileconverter/cli.py:86
+#, python-brace-format
+msgid "Could not export presets: {error}"
+msgstr ""
 
-msgid "After conversion:"
-msgstr "변환 후:"
+#: fileconverter/cli.py:88
+#, python-brace-format
+msgid "Exported {count} presets to {path}"
+msgstr ""
 
-msgid "Language:"
-msgstr "언어:"
+#: fileconverter/cli.py:96
+#, python-brace-format
+msgid "{names} and {count} more"
+msgstr ""
 
-msgid "System default"
-msgstr "시스템 기본값"
+#: fileconverter/cli.py:105
+#, python-brace-format
+msgid "Could not import presets: {error}"
+msgstr ""
 
-msgid "System default ({name})"
-msgstr "시스템 기본값 ({name})"
+#: fileconverter/cli.py:108
+#, python-brace-format
+msgid "Added {count}: {names}"
+msgstr ""
 
-msgid "Audio Bitrate"
-msgstr "오디오 비트레이트"
+#: fileconverter/cli.py:111
+#, python-brace-format
+msgid "Replaced {count}: {names}"
+msgstr ""
 
-msgid "Auto-close when done"
-msgstr "완료 시 자동으로 닫기"
+#: fileconverter/cli.py:116
+#, python-brace-format
+msgid "Already identical: {count}"
+msgstr ""
 
-msgid "Auto-detect"
-msgstr "자동 감지"
+#: fileconverter/cli.py:118
+msgid "Nothing to import — those presets are already in your settings."
+msgstr ""
 
-msgid "Available presets:"
-msgstr "사용 가능한 프리셋:"
-
-msgid "Cancel"
-msgstr "취소"
-
-msgid "Cancelled"
-msgstr "취소됨"
-
-msgid "Cancelling..."
-msgstr "취소 중..."
-
-msgid "Complete"
-msgstr "완료"
-
-msgid "Conversion"
-msgstr "변환"
-
-msgid "Conversion settings:"
-msgstr "변환 설정:"
-
-msgid "Convert"
-msgstr "변환"
-
-msgid "Convert files"
-msgstr "파일 변환"
-
-msgid "Converting document..."
-msgstr "문서 변환 중..."
-
-msgid "Converting to image..."
-msgstr "이미지로 변환 중..."
-
-msgid "Converting..."
-msgstr "변환 중..."
-
-msgid "Creating GIF..."
-msgstr "GIF 생성 중..."
-
-msgid "Done"
-msgstr "완료"
-
-msgid "Done: {name} → {path}"
-msgstr "완료: {name} → {path}"
-
-msgid "Enable Audio"
-msgstr "오디오 활성화"
-
-msgid "Encoding Speed"
-msgstr "인코딩 속도"
-
+#: fileconverter/cli.py:132
+#, python-brace-format
 msgid "Error reading input file list: {error}"
 msgstr "입력 파일 목록 읽기 오류: {error}"
 
-msgid "Error: --conversion-preset is required."
-msgstr "오류: --conversion-preset가 필요합니다."
-
-msgid "Error: file not found: {path}"
-msgstr "오류: 파일을 찾을 수 없음: {path}"
-
-msgid "Error: no input files specified."
-msgstr "오류: 입력 파일이 지정되지 않았습니다."
-
-msgid "Error: preset '{name}' not found."
-msgstr "오류: 프리셋 '{name}'을(를) 찾을 수 없습니다."
-
-msgid "Exporting to PDF..."
-msgstr "PDF로 내보내는 중..."
-
+#: fileconverter/cli.py:159 fileconverter/cli.py:341
+#, python-brace-format
 msgid "FAILED: {name} — {error}"
 msgstr "실패: {name} — {error}"
 
-msgid "Failed"
-msgstr "실패"
+#: fileconverter/cli.py:164 fileconverter/cli.py:183
+#, python-brace-format
+msgid "Done: {name} → {path}"
+msgstr "완료: {name} → {path}"
 
-msgid "File Converter — Select Preset"
-msgstr "File Converter — 프리셋 선택"
-
-msgid "File Converter — Settings"
-msgstr "File Converter — 설정"
-
-msgid "File Converter — Settings (saved)"
-msgstr "File Converter — 설정 (저장됨)"
-
-msgid "File Converter — Settings *"
-msgstr "File Converter — 설정 *"
-
-msgid "File Converter is not set up yet. Running setup..."
-msgstr "File Converter가 아직 설정되지 않았습니다. 설정을 실행 중..."
-
-msgid "GPU accel:"
-msgstr "GPU 가속:"
-
-msgid "GTK 4 is required for the settings window."
-msgstr "설정 창에는 GTK 4가 필요합니다."
-
-msgid "GTK not available, running headless."
-msgstr "GTK를 사용할 수 없어 헤드리스로 실행합니다."
-
-msgid "Global"
-msgstr "일반"
-
-msgid "HW failed, retrying with software..."
-msgstr "HW 실패, 소프트웨어로 재시도 중..."
-
-msgid "Hardware acceleration: {mode}"
-msgstr "하드웨어 가속: {mode}"
-
-msgid "Image Quality (0-100)"
-msgstr "이미지 품질 (0-100)"
-
-msgid "Image Scale"
-msgstr "이미지 배율"
-
-msgid "Indexing colors"
-msgstr "색상 인덱싱"
-
-msgid "Input types:"
-msgstr "입력 형식:"
-
-msgid "Keep open"
-msgstr "열어두기"
-
-msgid "Max jobs:"
-msgstr "최대 작업:"
-
-msgid "NVENC (NVIDIA)"
-msgstr "NVENC (NVIDIA)"
-
-msgid "Name:"
-msgstr "이름:"
-
-msgid "New Preset"
-msgstr "새 프리셋"
-
-msgid "No compatible presets"
-msgstr "호환되는 프리셋이 없습니다"
-
-msgid "No presets support all selected file types: {types}"
-msgstr "선택된 모든 파일 형식을 지원하는 프리셋이 없습니다: {types}"
-
-msgid "Off"
-msgstr "끔"
-
-msgid "Open settings"
-msgstr "설정 열기"
-
-msgid "Or right-click files in your file manager!"
-msgstr "또는 파일 관리자에서 파일을 마우스 오른쪽 클릭하세요!"
-
-msgid "Output template:"
-msgstr "출력 템플릿:"
-
-msgid "Output:"
-msgstr "출력:"
-
-msgid "Page {current}/{total}"
-msgstr "{current}/{total} 페이지"
-
-msgid "Preparing image..."
-msgstr "이미지 준비 중..."
-
-msgid "Preparing..."
-msgstr "준비 중..."
-
-msgid "Presets"
-msgstr "프리셋"
-
-msgid "Queued..."
-msgstr "대기 중..."
-
-msgid "Re-run setup"
-msgstr "설정 다시 실행"
-
-msgid "Remove"
-msgstr "제거"
-
-msgid "Remove integration"
-msgstr "통합 제거"
-
-msgid "Rotation (degrees)"
-msgstr "회전 (도)"
-
-msgid "Save"
-msgstr "저장"
-
-msgid "Select a preset to edit"
-msgstr "편집할 프리셋 선택"
-
-msgid "Unknown error"
-msgstr "알 수 없는 오류"
-
-msgid "Usage:"
-msgstr "사용법:"
-
-msgid "VAAPI (AMD/Intel)"
-msgstr "VAAPI (AMD/Intel)"
-
-msgid "Variables: (p) path, (f) filename, (o) output ext, (i) input ext"
-msgstr "변수: (p) 경로, (f) 파일명, (o) 출력 확장자, (i) 입력 확장자"
-
-msgid "Video Quality (0-63)"
-msgstr "비디오 품질 (0-63)"
-
-msgid "Video Scale"
-msgstr "비디오 배율"
-
-msgid "Waiting..."
-msgstr "대기 중..."
-
-msgid "{count} file selected"
-msgstr "{count}개 파일 선택됨"
-
-msgid "{count} files selected"
-msgstr "{count}개 파일 선택됨"
-
-msgid "{done}/{total} completed"
-msgstr "{done}/{total} 완료"
-
+#: fileconverter/cli.py:177 fileconverter/ui/native_ui.py:159
+#: fileconverter/ui/progress_window.py:204
+#: fileconverter/ui/progress_window_tk.py:208
+#, python-brace-format
 msgid "{done}/{total} completed, {failed} failed"
 msgstr "{done}/{total} 완료, {failed} 실패"
 
-msgid "{minutes}m {seconds}s remaining"
-msgstr "{minutes}분 {seconds}초 남음"
+#: fileconverter/cli.py:188 fileconverter/ui/native_ui.py:161
+#: fileconverter/ui/progress_window.py:206
+#: fileconverter/ui/progress_window_tk.py:210
+#, python-brace-format
+msgid "{done}/{total} completed"
+msgstr "{done}/{total} 완료"
 
+#: fileconverter/cli.py:237
+msgid "A GUI toolkit (GTK 4 or tkinter) is required for the settings window."
+msgstr ""
+
+#: fileconverter/cli.py:248 fileconverter/cli.py:283
+msgid "Error: no input files specified."
+msgstr "오류: 입력 파일이 지정되지 않았습니다."
+
+#: fileconverter/cli.py:259
+msgid "File Converter is not set up yet. Running setup..."
+msgstr "File Converter가 아직 설정되지 않았습니다. 설정을 실행 중..."
+
+#: fileconverter/cli.py:267
+msgid "Usage:"
+msgstr "사용법:"
+
+#: fileconverter/cli.py:268
+msgid "Convert files"
+msgstr "파일 변환"
+
+#: fileconverter/cli.py:269
+msgid "Open settings"
+msgstr "설정 열기"
+
+#: fileconverter/cli.py:270
+msgid "Re-run setup"
+msgstr "설정 다시 실행"
+
+#: fileconverter/cli.py:271
+msgid "Remove integration"
+msgstr "통합 제거"
+
+#: fileconverter/cli.py:273
+msgid "Or right-click files in your file manager!"
+msgstr "또는 파일 관리자에서 파일을 마우스 오른쪽 클릭하세요!"
+
+#: fileconverter/cli.py:277
+msgid "Error: --conversion-preset is required."
+msgstr "오류: --conversion-preset가 필요합니다."
+
+#: fileconverter/cli.py:288
+#, python-brace-format
+msgid "Error: file not found: {path}"
+msgstr "오류: 파일을 찾을 수 없음: {path}"
+
+#: fileconverter/cli.py:299
+#, python-brace-format
+msgid "Error: preset '{name}' not found."
+msgstr "오류: 프리셋 '{name}'을(를) 찾을 수 없습니다."
+
+#: fileconverter/cli.py:300
+msgid "Available presets:"
+msgstr "사용 가능한 프리셋:"
+
+#: fileconverter/cli.py:309
+#, python-brace-format
+msgid "Hardware acceleration: {mode}"
+msgstr "하드웨어 가속: {mode}"
+
+#: fileconverter/cli.py:318
+msgid "No GUI toolkit available, running headless."
+msgstr ""
+
+#: fileconverter/cli.py:330
+msgid ""
+"The progress window did not run the conversion; falling back to headless."
+msgstr ""
+
+#: fileconverter/config.py:224
+msgid "There are no presets to export."
+msgstr ""
+
+#: fileconverter/config.py:252
+#, python-brace-format
+msgid "File not found: {path}"
+msgstr ""
+
+#: fileconverter/config.py:254
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr ""
+
+#: fileconverter/config.py:257
+#, python-brace-format
+msgid "{path} is not a preset file."
+msgstr ""
+
+#: fileconverter/config.py:260
+#, python-brace-format
+msgid "{path} contains no presets."
+msgstr ""
+
+#: fileconverter/config.py:271
+#, python-brace-format
+msgid "{path} contains no usable presets."
+msgstr ""
+
+#: fileconverter/jobs/base.py:37
+msgid "Preparing..."
+msgstr "준비 중..."
+
+#: fileconverter/jobs/base.py:137 fileconverter/jobs/base.py:138
+#: fileconverter/jobs/base.py:154 fileconverter/jobs/base.py:170
+#: fileconverter/jobs/base.py:171
+msgid "Cancelled"
+msgstr "취소됨"
+
+#: fileconverter/jobs/base.py:149
+msgid "Converting..."
+msgstr "변환 중..."
+
+#: fileconverter/jobs/base.py:159
+msgid "Done"
+msgstr "완료"
+
+#: fileconverter/jobs/base.py:176 fileconverter/jobs/base.py:272
+#: fileconverter/jobs/base.py:289 fileconverter/ui/native_ui.py:132
+#: fileconverter/ui/progress_window.py:93
+#: fileconverter/ui/progress_window_tk.py:106
+msgid "Failed"
+msgstr "실패"
+
+#: fileconverter/jobs/ffmpeg.py:396 fileconverter/jobs/ffmpeg.py:444
+#: fileconverter/jobs/ffmpeg.py:620 fileconverter/jobs/ffmpeg.py:635
+#: fileconverter/jobs/ffmpeg.py:640 fileconverter/jobs/ffmpeg.py:667
+#: fileconverter/jobs/ffmpeg.py:697 fileconverter/jobs/ffmpeg.py:707
+#: fileconverter/jobs/ffmpeg.py:715 fileconverter/jobs/ffmpeg.py:723
+#: fileconverter/jobs/ffmpeg.py:731 fileconverter/jobs/ffmpeg.py:739
+#: fileconverter/jobs/ffmpeg.py:746 fileconverter/jobs/ffmpeg.py:759
+#: fileconverter/jobs/ffmpeg.py:875 fileconverter/jobs/ffmpeg.py:895
+#: fileconverter/jobs/ffmpeg.py:913 fileconverter/jobs/ffmpeg.py:919
+#: fileconverter/jobs/ffmpeg.py:937 fileconverter/jobs/ffmpeg.py:944
+#: fileconverter/jobs/ffmpeg.py:962
+msgid "Conversion"
+msgstr "변환"
+
+#: fileconverter/jobs/ffmpeg.py:405
+msgid "This file has no audio track to convert."
+msgstr ""
+
+#: fileconverter/jobs/ffmpeg.py:656
+msgid "Indexing colors"
+msgstr "색상 인덱싱"
+
+#: fileconverter/jobs/ffmpeg.py:971
+msgid "HW failed, retrying with software..."
+msgstr "HW 실패, 소프트웨어로 재시도 중..."
+
+#: fileconverter/jobs/gif.py:31
+msgid "Preparing image..."
+msgstr "이미지 준비 중..."
+
+#: fileconverter/jobs/gif.py:54 fileconverter/jobs/gif.py:66
+msgid "Creating GIF..."
+msgstr "GIF 생성 중..."
+
+#: fileconverter/jobs/imagemagick.py:131
+#, python-brace-format
+msgid "Page {current}/{total}"
+msgstr "{current}/{total} 페이지"
+
+#: fileconverter/jobs/libreoffice.py:94 fileconverter/jobs/libreoffice.py:146
+msgid "Converting document..."
+msgstr "문서 변환 중..."
+
+#: fileconverter/jobs/libreoffice.py:175
+msgid "Exporting to PDF..."
+msgstr "PDF로 내보내는 중..."
+
+#: fileconverter/jobs/libreoffice.py:196
+msgid "Converting to image..."
+msgstr "이미지로 변환 중..."
+
+#: fileconverter/ui/native_ui.py:130 fileconverter/ui/progress_window.py:88
+#: fileconverter/ui/progress_window_tk.py:101
+msgid "Complete"
+msgstr "완료"
+
+#: fileconverter/ui/native_ui.py:136 fileconverter/ui/progress_window.py:78
+#: fileconverter/ui/progress_window_tk.py:91
+#, python-brace-format
 msgid "{seconds}s remaining"
 msgstr "{seconds}초 남음"
 
+#: fileconverter/ui/native_ui.py:138 fileconverter/ui/progress_window.py:80
+#: fileconverter/ui/progress_window_tk.py:93
+#, python-brace-format
+msgid "{minutes}m {seconds}s remaining"
+msgstr "{minutes}분 {seconds}초 남음"
+
+#: fileconverter/ui/native_ui.py:148 fileconverter/ui/progress_window.py:94
+#: fileconverter/ui/progress_window_tk.py:108
+msgid "Unknown error"
+msgstr "알 수 없는 오류"
+
+#: fileconverter/ui/native_ui.py:150 fileconverter/ui/progress_window.py:98
+#: fileconverter/ui/progress_window_tk.py:111
+msgid "Queued..."
+msgstr "대기 중..."
+
+#: fileconverter/ui/native_ui.py:174 fileconverter/ui/progress_window.py:43
+#: fileconverter/ui/progress_window_tk.py:58
+msgid "Cancel"
+msgstr "취소"
+
+#: fileconverter/ui/native_ui.py:175 fileconverter/ui/progress_window.py:64
+#: fileconverter/ui/progress_window_tk.py:79
+msgid "Cancelling..."
+msgstr "취소 중..."
+
+#: fileconverter/ui/native_ui.py:176 fileconverter/ui/progress_window.py:130
+#: fileconverter/ui/progress_window_tk.py:157
+msgid "Keep open"
+msgstr "열어두기"
+
+#: fileconverter/ui/native_ui.py:177 fileconverter/ui/progress_window.py:54
+#: fileconverter/ui/progress_window_tk.py:70
+msgid "Waiting..."
+msgstr "대기 중..."
+
+#: fileconverter/ui/native_ui.py:279 fileconverter/ui/progress_window.py:211
+#: fileconverter/ui/progress_window_tk.py:228
+#, python-brace-format
 msgid "{status} — closing in {seconds}s"
 msgstr "{status} — {seconds}초 후 종료"
 
+#: fileconverter/ui/native_ui.py:298 fileconverter/ui/settings_window.py:262
+#: fileconverter/ui/settings_window_tk.py:251
+#, python-brace-format
+msgid "System default ({name})"
+msgstr "시스템 기본값 ({name})"
+
+#: fileconverter/ui/native_ui.py:299 fileconverter/ui/settings_window.py:263
+#: fileconverter/ui/settings_window_tk.py:252
+msgid "System default"
+msgstr "시스템 기본값"
+
+#: fileconverter/ui/native_ui.py:305 fileconverter/ui/settings_window.py:72
+#: fileconverter/ui/settings_window_tk.py:82
+msgid "Video Codec"
+msgstr ""
+
+#: fileconverter/ui/native_ui.py:307 fileconverter/ui/settings_window.py:73
+#: fileconverter/ui/settings_window_tk.py:83
+msgid "Video Quality (0-63)"
+msgstr "비디오 품질 (0-63)"
+
+#: fileconverter/ui/native_ui.py:309 fileconverter/ui/settings_window.py:74
+#: fileconverter/ui/settings_window_tk.py:84
+msgid "Encoding Speed"
+msgstr "인코딩 속도"
+
+#: fileconverter/ui/native_ui.py:311 fileconverter/ui/settings_window.py:75
+#: fileconverter/ui/settings_window_tk.py:85
+msgid "Video Scale"
+msgstr "비디오 배율"
+
+#: fileconverter/ui/native_ui.py:313 fileconverter/ui/settings_window.py:76
+#: fileconverter/ui/settings_window_tk.py:86
+msgid "Rotation (degrees)"
+msgstr "회전 (도)"
+
+#: fileconverter/ui/native_ui.py:315 fileconverter/ui/settings_window.py:77
+#: fileconverter/ui/settings_window_tk.py:87
+msgid "Audio Bitrate"
+msgstr "오디오 비트레이트"
+
+#: fileconverter/ui/native_ui.py:317 fileconverter/ui/settings_window.py:78
+#: fileconverter/ui/settings_window_tk.py:88
+msgid "Image Quality (0-100)"
+msgstr "이미지 품질 (0-100)"
+
+#: fileconverter/ui/native_ui.py:319 fileconverter/ui/settings_window.py:79
+#: fileconverter/ui/settings_window_tk.py:89
+msgid "Image Scale"
+msgstr "이미지 배율"
+
+#: fileconverter/ui/native_ui.py:321 fileconverter/ui/settings_window.py:80
+#: fileconverter/ui/settings_window_tk.py:90
+msgid "Enable Audio"
+msgstr "오디오 활성화"
+
+#: fileconverter/ui/native_ui.py:337 fileconverter/ui/settings_window.py:341
+#: fileconverter/ui/settings_window_tk.py:340
+msgid "New Preset"
+msgstr "새 프리셋"
+
+#: fileconverter/ui/native_ui.py:347 fileconverter/ui/settings_window.py:186
+#: fileconverter/ui/settings_window.py:408
+#: fileconverter/ui/settings_window_tk.py:200
+#: fileconverter/ui/settings_window_tk.py:428
+msgid "File Converter — Settings"
+msgstr "File Converter — 설정"
+
+#: fileconverter/ui/native_ui.py:348 fileconverter/ui/settings_window.py:412
+#: fileconverter/ui/settings_window_tk.py:433
+msgid "File Converter — Settings *"
+msgstr "File Converter — 설정 *"
+
+#: fileconverter/ui/native_ui.py:349 fileconverter/ui/settings_window.py:407
+#: fileconverter/ui/settings_window_tk.py:426
+msgid "File Converter — Settings (saved)"
+msgstr "File Converter — 설정 (저장됨)"
+
+#: fileconverter/ui/native_ui.py:350 fileconverter/ui/settings_window.py:208
+#: fileconverter/ui/settings_window_tk.py:211
+msgid "Global"
+msgstr "일반"
+
+#: fileconverter/ui/native_ui.py:351 fileconverter/ui/settings_window.py:281
+#: fileconverter/ui/settings_window_tk.py:264
+msgid "Presets"
+msgstr "프리셋"
+
+#: fileconverter/ui/native_ui.py:352 fileconverter/ui/settings_window.py:294
+#: fileconverter/ui/settings_window_tk.py:277
+msgid "Add"
+msgstr "추가"
+
+#: fileconverter/ui/native_ui.py:353 fileconverter/ui/settings_window.py:297
+#: fileconverter/ui/settings_window_tk.py:279
+msgid "Remove"
+msgstr "제거"
+
+#: fileconverter/ui/native_ui.py:354 fileconverter/ui/settings_window.py:194
+#: fileconverter/ui/settings_window_tk.py:281
+msgid "Save"
+msgstr "저장"
+
+#: fileconverter/ui/native_ui.py:355 fileconverter/ui/settings_window.py:34
+#: fileconverter/ui/settings_window_tk.py:38
+msgid "Name:"
+msgstr "이름:"
+
+#: fileconverter/ui/native_ui.py:356 fileconverter/ui/settings_window.py:42
+#: fileconverter/ui/settings_window_tk.py:46
+msgid "Output:"
+msgstr "출력:"
+
+#: fileconverter/ui/native_ui.py:357 fileconverter/ui/settings_window.py:51
+#: fileconverter/ui/settings_window_tk.py:56
+msgid "Input types:"
+msgstr "입력 형식:"
+
+#: fileconverter/ui/native_ui.py:358 fileconverter/ui/settings_window.py:65
+#: fileconverter/ui/settings_window_tk.py:76
+msgid "Conversion settings:"
+msgstr "변환 설정:"
+
+#: fileconverter/ui/native_ui.py:359 fileconverter/ui/settings_window.py:122
+#: fileconverter/ui/settings_window_tk.py:133
+msgid "After conversion:"
+msgstr "변환 후:"
+
+#: fileconverter/ui/native_ui.py:360 fileconverter/ui/settings_window.py:133
+#: fileconverter/ui/settings_window_tk.py:145
+msgid "Output template:"
+msgstr "출력 템플릿:"
+
+#: fileconverter/ui/native_ui.py:361 fileconverter/ui/settings_window.py:135
+#: fileconverter/ui/settings_window_tk.py:153
+msgid "Variables: (p) path, (f) filename, (o) output ext, (i) input ext"
+msgstr "변수: (p) 경로, (f) 파일명, (o) 출력 확장자, (i) 입력 확장자"
+
+#: fileconverter/ui/native_ui.py:362 fileconverter/ui/settings_window.py:231
+#: fileconverter/ui/settings_window_tk.py:215
+msgid "Max jobs:"
+msgstr "최대 작업:"
+
+#: fileconverter/ui/native_ui.py:363 fileconverter/ui/settings_window.py:234
+#: fileconverter/ui/settings_window_tk.py:223
+msgid "Auto-close when done"
+msgstr "완료 시 자동으로 닫기"
+
+#: fileconverter/ui/native_ui.py:364 fileconverter/ui/settings_window.py:244
+#: fileconverter/ui/settings_window_tk.py:233
+msgid "Run at low priority"
+msgstr ""
+
+#: fileconverter/ui/native_ui.py:365 fileconverter/ui/settings_window.py:256
+#: fileconverter/ui/settings_window_tk.py:237
+msgid "GPU accel:"
+msgstr "GPU 가속:"
+
+#: fileconverter/ui/native_ui.py:366 fileconverter/ui/settings_window.py:275
+#: fileconverter/ui/settings_window_tk.py:248
+msgid "Language:"
+msgstr "언어:"
+
+#: fileconverter/ui/native_ui.py:367 fileconverter/ui/settings_window.py:309
+#: fileconverter/ui/settings_window_tk.py:314
+msgid "Select a preset to edit"
+msgstr "편집할 프리셋 선택"
+
+#: fileconverter/ui/native_ui.py:433 fileconverter/ui/preset_picker.py:49
+#: fileconverter/ui/preset_picker_tk.py:45
+#, python-brace-format
+msgid "{count} file selected"
+msgstr "{count}개 파일 선택됨"
+
+#: fileconverter/ui/native_ui.py:434 fileconverter/ui/preset_picker.py:51
+#: fileconverter/ui/preset_picker_tk.py:47
+#, python-brace-format
+msgid "{count} files selected"
+msgstr "{count}개 파일 선택됨"
+
+#: fileconverter/ui/native_ui.py:437 fileconverter/ui/preset_picker.py:36
+#: fileconverter/ui/preset_picker_tk.py:39
+msgid "File Converter — Select Preset"
+msgstr "File Converter — 프리셋 선택"
+
+#: fileconverter/ui/native_ui.py:445 fileconverter/ui/preset_picker.py:98
+#: fileconverter/ui/preset_picker_tk.py:84
+msgid "Convert"
+msgstr "변환"
+
+#: fileconverter/ui/picker.py:85 fileconverter/ui/preset_picker.py:140
+#: fileconverter/ui/preset_picker_tk.py:130
+msgid "No compatible presets"
+msgstr "호환되는 프리셋이 없습니다"
+
+#: fileconverter/ui/picker.py:86 fileconverter/ui/preset_picker.py:141
+#: fileconverter/ui/preset_picker_tk.py:131
+#, python-brace-format
+msgid "No presets support all selected file types: {types}"
+msgstr "선택된 모든 파일 형식을 지원하는 프리셋이 없습니다: {types}"
+
+#~ msgid "Auto-detect"
+#~ msgstr "자동 감지"
+
+#~ msgid "GTK 4 is required for the settings window."
+#~ msgstr "설정 창에는 GTK 4가 필요합니다."
+
+#~ msgid "GTK not available, running headless."
+#~ msgstr "GTK를 사용할 수 없어 헤드리스로 실행합니다."
+
+#~ msgid "NVENC (NVIDIA)"
+#~ msgstr "NVENC (NVIDIA)"
+
+#~ msgid "Off"
+#~ msgstr "끔"
+
+#~ msgid "VAAPI (AMD/Intel)"
+#~ msgstr "VAAPI (AMD/Intel)"

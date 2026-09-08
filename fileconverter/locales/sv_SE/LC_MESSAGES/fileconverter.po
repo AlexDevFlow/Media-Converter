@@ -4,6 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: fileconverter 1.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/AlexDevFlow/Media-Converter/issues\n"
+"POT-Creation-Date: 2026-09-08 14:37+0200\n"
 "PO-Revision-Date: 2026-04-17 00:00+0000\n"
 "Last-Translator: File Converter project\n"
 "Language-Team: sv_SE\n"
@@ -12,258 +14,516 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Add"
-msgstr "Lägg till"
+#: fileconverter/cli.py:86
+#, python-brace-format
+msgid "Could not export presets: {error}"
+msgstr ""
 
-msgid "After conversion:"
-msgstr "Efter konvertering:"
+#: fileconverter/cli.py:88
+#, python-brace-format
+msgid "Exported {count} presets to {path}"
+msgstr ""
 
-msgid "Language:"
-msgstr "Språk:"
+#: fileconverter/cli.py:96
+#, python-brace-format
+msgid "{names} and {count} more"
+msgstr ""
 
-msgid "System default"
-msgstr "Systemstandard"
+#: fileconverter/cli.py:105
+#, python-brace-format
+msgid "Could not import presets: {error}"
+msgstr ""
 
-msgid "System default ({name})"
-msgstr "Systemstandard ({name})"
+#: fileconverter/cli.py:108
+#, python-brace-format
+msgid "Added {count}: {names}"
+msgstr ""
 
-msgid "Audio Bitrate"
-msgstr "Ljudbitfrekvens"
+#: fileconverter/cli.py:111
+#, python-brace-format
+msgid "Replaced {count}: {names}"
+msgstr ""
 
-msgid "Auto-close when done"
-msgstr "Stäng automatiskt när klart"
+#: fileconverter/cli.py:116
+#, python-brace-format
+msgid "Already identical: {count}"
+msgstr ""
 
-msgid "Auto-detect"
-msgstr "Upptäck automatiskt"
+#: fileconverter/cli.py:118
+msgid "Nothing to import — those presets are already in your settings."
+msgstr ""
 
-msgid "Available presets:"
-msgstr "Tillgängliga förval:"
-
-msgid "Cancel"
-msgstr "Avbryt"
-
-msgid "Cancelled"
-msgstr "Avbruten"
-
-msgid "Cancelling..."
-msgstr "Avbryter..."
-
-msgid "Complete"
-msgstr "Klar"
-
-msgid "Conversion"
-msgstr "Konvertering"
-
-msgid "Conversion settings:"
-msgstr "Konverteringsinställningar:"
-
-msgid "Convert"
-msgstr "Konvertera"
-
-msgid "Convert files"
-msgstr "Konvertera filer"
-
-msgid "Converting document..."
-msgstr "Konverterar dokument..."
-
-msgid "Converting to image..."
-msgstr "Konverterar till bild..."
-
-msgid "Converting..."
-msgstr "Konverterar..."
-
-msgid "Creating GIF..."
-msgstr "Skapar GIF..."
-
-msgid "Done"
-msgstr "Klar"
-
-msgid "Done: {name} → {path}"
-msgstr "Klar: {name} → {path}"
-
-msgid "Enable Audio"
-msgstr "Aktivera ljud"
-
-msgid "Encoding Speed"
-msgstr "Kodningshastighet"
-
+#: fileconverter/cli.py:132
+#, python-brace-format
 msgid "Error reading input file list: {error}"
 msgstr "Fel vid läsning av fillista: {error}"
 
-msgid "Error: --conversion-preset is required."
-msgstr "Fel: --conversion-preset krävs."
-
-msgid "Error: file not found: {path}"
-msgstr "Fel: filen hittades inte: {path}"
-
-msgid "Error: no input files specified."
-msgstr "Fel: inga indatafiler angivna."
-
-msgid "Error: preset '{name}' not found."
-msgstr "Fel: förvalet '{name}' hittades inte."
-
-msgid "Exporting to PDF..."
-msgstr "Exporterar till PDF..."
-
+#: fileconverter/cli.py:159 fileconverter/cli.py:341
+#, python-brace-format
 msgid "FAILED: {name} — {error}"
 msgstr "MISSLYCKADES: {name} — {error}"
 
-msgid "Failed"
-msgstr "Misslyckades"
+#: fileconverter/cli.py:164 fileconverter/cli.py:183
+#, python-brace-format
+msgid "Done: {name} → {path}"
+msgstr "Klar: {name} → {path}"
 
-msgid "File Converter — Select Preset"
-msgstr "File Converter — Välj förval"
-
-msgid "File Converter — Settings"
-msgstr "File Converter — Inställningar"
-
-msgid "File Converter — Settings (saved)"
-msgstr "File Converter — Inställningar (sparade)"
-
-msgid "File Converter — Settings *"
-msgstr "File Converter — Inställningar *"
-
-msgid "File Converter is not set up yet. Running setup..."
-msgstr "File Converter är inte konfigurerad ännu. Kör installation..."
-
-msgid "GPU accel:"
-msgstr "GPU-acceleration:"
-
-msgid "GTK 4 is required for the settings window."
-msgstr "GTK 4 krävs för inställningsfönstret."
-
-msgid "GTK not available, running headless."
-msgstr "GTK ej tillgängligt, kör utan gränssnitt."
-
-msgid "Global"
-msgstr "Globalt"
-
-msgid "HW failed, retrying with software..."
-msgstr "Hårdvara misslyckades, försöker med programvara..."
-
-msgid "Hardware acceleration: {mode}"
-msgstr "Hårdvaruacceleration: {mode}"
-
-msgid "Image Quality (0-100)"
-msgstr "Bildkvalitet (0-100)"
-
-msgid "Image Scale"
-msgstr "Bildskala"
-
-msgid "Indexing colors"
-msgstr "Indexerar färger"
-
-msgid "Input types:"
-msgstr "Indatatyper:"
-
-msgid "Keep open"
-msgstr "Håll öppen"
-
-msgid "Max jobs:"
-msgstr "Max. jobb:"
-
-msgid "NVENC (NVIDIA)"
-msgstr "NVENC (NVIDIA)"
-
-msgid "Name:"
-msgstr "Namn:"
-
-msgid "New Preset"
-msgstr "Nytt förval"
-
-msgid "No compatible presets"
-msgstr "Inga kompatibla förval"
-
-msgid "No presets support all selected file types: {types}"
-msgstr "Inget förval stödjer alla valda filtyper: {types}"
-
-msgid "Off"
-msgstr "Av"
-
-msgid "Open settings"
-msgstr "Öppna inställningar"
-
-msgid "Or right-click files in your file manager!"
-msgstr "Eller högerklicka på filer i filhanteraren!"
-
-msgid "Output template:"
-msgstr "Utdatamall:"
-
-msgid "Output:"
-msgstr "Utdata:"
-
-msgid "Page {current}/{total}"
-msgstr "Sida {current}/{total}"
-
-msgid "Preparing image..."
-msgstr "Förbereder bild..."
-
-msgid "Preparing..."
-msgstr "Förbereder..."
-
-msgid "Presets"
-msgstr "Förval"
-
-msgid "Queued..."
-msgstr "I kö..."
-
-msgid "Re-run setup"
-msgstr "Kör installation igen"
-
-msgid "Remove"
-msgstr "Ta bort"
-
-msgid "Remove integration"
-msgstr "Ta bort integration"
-
-msgid "Rotation (degrees)"
-msgstr "Rotation (grader)"
-
-msgid "Save"
-msgstr "Spara"
-
-msgid "Select a preset to edit"
-msgstr "Välj ett förval att redigera"
-
-msgid "Unknown error"
-msgstr "Okänt fel"
-
-msgid "Usage:"
-msgstr "Användning:"
-
-msgid "VAAPI (AMD/Intel)"
-msgstr "VAAPI (AMD/Intel)"
-
-msgid "Variables: (p) path, (f) filename, (o) output ext, (i) input ext"
-msgstr "Variabler: (p) sökväg, (f) filnamn, (o) utdata-ändelse, (i) indata-ändelse"
-
-msgid "Video Quality (0-63)"
-msgstr "Videokvalitet (0-63)"
-
-msgid "Video Scale"
-msgstr "Videoskala"
-
-msgid "Waiting..."
-msgstr "Väntar..."
-
-msgid "{count} file selected"
-msgstr "{count} fil vald"
-
-msgid "{count} files selected"
-msgstr "{count} filer valda"
-
-msgid "{done}/{total} completed"
-msgstr "{done}/{total} klara"
-
+#: fileconverter/cli.py:177 fileconverter/ui/native_ui.py:159
+#: fileconverter/ui/progress_window.py:204
+#: fileconverter/ui/progress_window_tk.py:208
+#, python-brace-format
 msgid "{done}/{total} completed, {failed} failed"
 msgstr "{done}/{total} klara, {failed} misslyckades"
 
-msgid "{minutes}m {seconds}s remaining"
-msgstr "{minutes}m {seconds}s kvar"
+#: fileconverter/cli.py:188 fileconverter/ui/native_ui.py:161
+#: fileconverter/ui/progress_window.py:206
+#: fileconverter/ui/progress_window_tk.py:210
+#, python-brace-format
+msgid "{done}/{total} completed"
+msgstr "{done}/{total} klara"
 
+#: fileconverter/cli.py:237
+msgid "A GUI toolkit (GTK 4 or tkinter) is required for the settings window."
+msgstr ""
+
+#: fileconverter/cli.py:248 fileconverter/cli.py:283
+msgid "Error: no input files specified."
+msgstr "Fel: inga indatafiler angivna."
+
+#: fileconverter/cli.py:259
+msgid "File Converter is not set up yet. Running setup..."
+msgstr "File Converter är inte konfigurerad ännu. Kör installation..."
+
+#: fileconverter/cli.py:267
+msgid "Usage:"
+msgstr "Användning:"
+
+#: fileconverter/cli.py:268
+msgid "Convert files"
+msgstr "Konvertera filer"
+
+#: fileconverter/cli.py:269
+msgid "Open settings"
+msgstr "Öppna inställningar"
+
+#: fileconverter/cli.py:270
+msgid "Re-run setup"
+msgstr "Kör installation igen"
+
+#: fileconverter/cli.py:271
+msgid "Remove integration"
+msgstr "Ta bort integration"
+
+#: fileconverter/cli.py:273
+msgid "Or right-click files in your file manager!"
+msgstr "Eller högerklicka på filer i filhanteraren!"
+
+#: fileconverter/cli.py:277
+msgid "Error: --conversion-preset is required."
+msgstr "Fel: --conversion-preset krävs."
+
+#: fileconverter/cli.py:288
+#, python-brace-format
+msgid "Error: file not found: {path}"
+msgstr "Fel: filen hittades inte: {path}"
+
+#: fileconverter/cli.py:299
+#, python-brace-format
+msgid "Error: preset '{name}' not found."
+msgstr "Fel: förvalet '{name}' hittades inte."
+
+#: fileconverter/cli.py:300
+msgid "Available presets:"
+msgstr "Tillgängliga förval:"
+
+#: fileconverter/cli.py:309
+#, python-brace-format
+msgid "Hardware acceleration: {mode}"
+msgstr "Hårdvaruacceleration: {mode}"
+
+#: fileconverter/cli.py:318
+msgid "No GUI toolkit available, running headless."
+msgstr ""
+
+#: fileconverter/cli.py:330
+msgid ""
+"The progress window did not run the conversion; falling back to headless."
+msgstr ""
+
+#: fileconverter/config.py:224
+msgid "There are no presets to export."
+msgstr ""
+
+#: fileconverter/config.py:252
+#, python-brace-format
+msgid "File not found: {path}"
+msgstr ""
+
+#: fileconverter/config.py:254
+#, python-brace-format
+msgid "Could not read {path}: {error}"
+msgstr ""
+
+#: fileconverter/config.py:257
+#, python-brace-format
+msgid "{path} is not a preset file."
+msgstr ""
+
+#: fileconverter/config.py:260
+#, python-brace-format
+msgid "{path} contains no presets."
+msgstr ""
+
+#: fileconverter/config.py:271
+#, python-brace-format
+msgid "{path} contains no usable presets."
+msgstr ""
+
+#: fileconverter/jobs/base.py:37
+msgid "Preparing..."
+msgstr "Förbereder..."
+
+#: fileconverter/jobs/base.py:137 fileconverter/jobs/base.py:138
+#: fileconverter/jobs/base.py:154 fileconverter/jobs/base.py:170
+#: fileconverter/jobs/base.py:171
+msgid "Cancelled"
+msgstr "Avbruten"
+
+#: fileconverter/jobs/base.py:149
+msgid "Converting..."
+msgstr "Konverterar..."
+
+#: fileconverter/jobs/base.py:159
+msgid "Done"
+msgstr "Klar"
+
+#: fileconverter/jobs/base.py:176 fileconverter/jobs/base.py:272
+#: fileconverter/jobs/base.py:289 fileconverter/ui/native_ui.py:132
+#: fileconverter/ui/progress_window.py:93
+#: fileconverter/ui/progress_window_tk.py:106
+msgid "Failed"
+msgstr "Misslyckades"
+
+#: fileconverter/jobs/ffmpeg.py:396 fileconverter/jobs/ffmpeg.py:444
+#: fileconverter/jobs/ffmpeg.py:620 fileconverter/jobs/ffmpeg.py:635
+#: fileconverter/jobs/ffmpeg.py:640 fileconverter/jobs/ffmpeg.py:667
+#: fileconverter/jobs/ffmpeg.py:697 fileconverter/jobs/ffmpeg.py:707
+#: fileconverter/jobs/ffmpeg.py:715 fileconverter/jobs/ffmpeg.py:723
+#: fileconverter/jobs/ffmpeg.py:731 fileconverter/jobs/ffmpeg.py:739
+#: fileconverter/jobs/ffmpeg.py:746 fileconverter/jobs/ffmpeg.py:759
+#: fileconverter/jobs/ffmpeg.py:875 fileconverter/jobs/ffmpeg.py:895
+#: fileconverter/jobs/ffmpeg.py:913 fileconverter/jobs/ffmpeg.py:919
+#: fileconverter/jobs/ffmpeg.py:937 fileconverter/jobs/ffmpeg.py:944
+#: fileconverter/jobs/ffmpeg.py:962
+msgid "Conversion"
+msgstr "Konvertering"
+
+#: fileconverter/jobs/ffmpeg.py:405
+msgid "This file has no audio track to convert."
+msgstr ""
+
+#: fileconverter/jobs/ffmpeg.py:656
+msgid "Indexing colors"
+msgstr "Indexerar färger"
+
+#: fileconverter/jobs/ffmpeg.py:971
+msgid "HW failed, retrying with software..."
+msgstr "Hårdvara misslyckades, försöker med programvara..."
+
+#: fileconverter/jobs/gif.py:31
+msgid "Preparing image..."
+msgstr "Förbereder bild..."
+
+#: fileconverter/jobs/gif.py:54 fileconverter/jobs/gif.py:66
+msgid "Creating GIF..."
+msgstr "Skapar GIF..."
+
+#: fileconverter/jobs/imagemagick.py:131
+#, python-brace-format
+msgid "Page {current}/{total}"
+msgstr "Sida {current}/{total}"
+
+#: fileconverter/jobs/libreoffice.py:94 fileconverter/jobs/libreoffice.py:146
+msgid "Converting document..."
+msgstr "Konverterar dokument..."
+
+#: fileconverter/jobs/libreoffice.py:175
+msgid "Exporting to PDF..."
+msgstr "Exporterar till PDF..."
+
+#: fileconverter/jobs/libreoffice.py:196
+msgid "Converting to image..."
+msgstr "Konverterar till bild..."
+
+#: fileconverter/ui/native_ui.py:130 fileconverter/ui/progress_window.py:88
+#: fileconverter/ui/progress_window_tk.py:101
+msgid "Complete"
+msgstr "Klar"
+
+#: fileconverter/ui/native_ui.py:136 fileconverter/ui/progress_window.py:78
+#: fileconverter/ui/progress_window_tk.py:91
+#, python-brace-format
 msgid "{seconds}s remaining"
 msgstr "{seconds}s kvar"
 
+#: fileconverter/ui/native_ui.py:138 fileconverter/ui/progress_window.py:80
+#: fileconverter/ui/progress_window_tk.py:93
+#, python-brace-format
+msgid "{minutes}m {seconds}s remaining"
+msgstr "{minutes}m {seconds}s kvar"
+
+#: fileconverter/ui/native_ui.py:148 fileconverter/ui/progress_window.py:94
+#: fileconverter/ui/progress_window_tk.py:108
+msgid "Unknown error"
+msgstr "Okänt fel"
+
+#: fileconverter/ui/native_ui.py:150 fileconverter/ui/progress_window.py:98
+#: fileconverter/ui/progress_window_tk.py:111
+msgid "Queued..."
+msgstr "I kö..."
+
+#: fileconverter/ui/native_ui.py:174 fileconverter/ui/progress_window.py:43
+#: fileconverter/ui/progress_window_tk.py:58
+msgid "Cancel"
+msgstr "Avbryt"
+
+#: fileconverter/ui/native_ui.py:175 fileconverter/ui/progress_window.py:64
+#: fileconverter/ui/progress_window_tk.py:79
+msgid "Cancelling..."
+msgstr "Avbryter..."
+
+#: fileconverter/ui/native_ui.py:176 fileconverter/ui/progress_window.py:130
+#: fileconverter/ui/progress_window_tk.py:157
+msgid "Keep open"
+msgstr "Håll öppen"
+
+#: fileconverter/ui/native_ui.py:177 fileconverter/ui/progress_window.py:54
+#: fileconverter/ui/progress_window_tk.py:70
+msgid "Waiting..."
+msgstr "Väntar..."
+
+#: fileconverter/ui/native_ui.py:279 fileconverter/ui/progress_window.py:211
+#: fileconverter/ui/progress_window_tk.py:228
+#, python-brace-format
 msgid "{status} — closing in {seconds}s"
 msgstr "{status} — stänger om {seconds}s"
 
+#: fileconverter/ui/native_ui.py:298 fileconverter/ui/settings_window.py:262
+#: fileconverter/ui/settings_window_tk.py:251
+#, python-brace-format
+msgid "System default ({name})"
+msgstr "Systemstandard ({name})"
+
+#: fileconverter/ui/native_ui.py:299 fileconverter/ui/settings_window.py:263
+#: fileconverter/ui/settings_window_tk.py:252
+msgid "System default"
+msgstr "Systemstandard"
+
+#: fileconverter/ui/native_ui.py:305 fileconverter/ui/settings_window.py:72
+#: fileconverter/ui/settings_window_tk.py:82
+msgid "Video Codec"
+msgstr ""
+
+#: fileconverter/ui/native_ui.py:307 fileconverter/ui/settings_window.py:73
+#: fileconverter/ui/settings_window_tk.py:83
+msgid "Video Quality (0-63)"
+msgstr "Videokvalitet (0-63)"
+
+#: fileconverter/ui/native_ui.py:309 fileconverter/ui/settings_window.py:74
+#: fileconverter/ui/settings_window_tk.py:84
+msgid "Encoding Speed"
+msgstr "Kodningshastighet"
+
+#: fileconverter/ui/native_ui.py:311 fileconverter/ui/settings_window.py:75
+#: fileconverter/ui/settings_window_tk.py:85
+msgid "Video Scale"
+msgstr "Videoskala"
+
+#: fileconverter/ui/native_ui.py:313 fileconverter/ui/settings_window.py:76
+#: fileconverter/ui/settings_window_tk.py:86
+msgid "Rotation (degrees)"
+msgstr "Rotation (grader)"
+
+#: fileconverter/ui/native_ui.py:315 fileconverter/ui/settings_window.py:77
+#: fileconverter/ui/settings_window_tk.py:87
+msgid "Audio Bitrate"
+msgstr "Ljudbitfrekvens"
+
+#: fileconverter/ui/native_ui.py:317 fileconverter/ui/settings_window.py:78
+#: fileconverter/ui/settings_window_tk.py:88
+msgid "Image Quality (0-100)"
+msgstr "Bildkvalitet (0-100)"
+
+#: fileconverter/ui/native_ui.py:319 fileconverter/ui/settings_window.py:79
+#: fileconverter/ui/settings_window_tk.py:89
+msgid "Image Scale"
+msgstr "Bildskala"
+
+#: fileconverter/ui/native_ui.py:321 fileconverter/ui/settings_window.py:80
+#: fileconverter/ui/settings_window_tk.py:90
+msgid "Enable Audio"
+msgstr "Aktivera ljud"
+
+#: fileconverter/ui/native_ui.py:337 fileconverter/ui/settings_window.py:341
+#: fileconverter/ui/settings_window_tk.py:340
+msgid "New Preset"
+msgstr "Nytt förval"
+
+#: fileconverter/ui/native_ui.py:347 fileconverter/ui/settings_window.py:186
+#: fileconverter/ui/settings_window.py:408
+#: fileconverter/ui/settings_window_tk.py:200
+#: fileconverter/ui/settings_window_tk.py:428
+msgid "File Converter — Settings"
+msgstr "File Converter — Inställningar"
+
+#: fileconverter/ui/native_ui.py:348 fileconverter/ui/settings_window.py:412
+#: fileconverter/ui/settings_window_tk.py:433
+msgid "File Converter — Settings *"
+msgstr "File Converter — Inställningar *"
+
+#: fileconverter/ui/native_ui.py:349 fileconverter/ui/settings_window.py:407
+#: fileconverter/ui/settings_window_tk.py:426
+msgid "File Converter — Settings (saved)"
+msgstr "File Converter — Inställningar (sparade)"
+
+#: fileconverter/ui/native_ui.py:350 fileconverter/ui/settings_window.py:208
+#: fileconverter/ui/settings_window_tk.py:211
+msgid "Global"
+msgstr "Globalt"
+
+#: fileconverter/ui/native_ui.py:351 fileconverter/ui/settings_window.py:281
+#: fileconverter/ui/settings_window_tk.py:264
+msgid "Presets"
+msgstr "Förval"
+
+#: fileconverter/ui/native_ui.py:352 fileconverter/ui/settings_window.py:294
+#: fileconverter/ui/settings_window_tk.py:277
+msgid "Add"
+msgstr "Lägg till"
+
+#: fileconverter/ui/native_ui.py:353 fileconverter/ui/settings_window.py:297
+#: fileconverter/ui/settings_window_tk.py:279
+msgid "Remove"
+msgstr "Ta bort"
+
+#: fileconverter/ui/native_ui.py:354 fileconverter/ui/settings_window.py:194
+#: fileconverter/ui/settings_window_tk.py:281
+msgid "Save"
+msgstr "Spara"
+
+#: fileconverter/ui/native_ui.py:355 fileconverter/ui/settings_window.py:34
+#: fileconverter/ui/settings_window_tk.py:38
+msgid "Name:"
+msgstr "Namn:"
+
+#: fileconverter/ui/native_ui.py:356 fileconverter/ui/settings_window.py:42
+#: fileconverter/ui/settings_window_tk.py:46
+msgid "Output:"
+msgstr "Utdata:"
+
+#: fileconverter/ui/native_ui.py:357 fileconverter/ui/settings_window.py:51
+#: fileconverter/ui/settings_window_tk.py:56
+msgid "Input types:"
+msgstr "Indatatyper:"
+
+#: fileconverter/ui/native_ui.py:358 fileconverter/ui/settings_window.py:65
+#: fileconverter/ui/settings_window_tk.py:76
+msgid "Conversion settings:"
+msgstr "Konverteringsinställningar:"
+
+#: fileconverter/ui/native_ui.py:359 fileconverter/ui/settings_window.py:122
+#: fileconverter/ui/settings_window_tk.py:133
+msgid "After conversion:"
+msgstr "Efter konvertering:"
+
+#: fileconverter/ui/native_ui.py:360 fileconverter/ui/settings_window.py:133
+#: fileconverter/ui/settings_window_tk.py:145
+msgid "Output template:"
+msgstr "Utdatamall:"
+
+#: fileconverter/ui/native_ui.py:361 fileconverter/ui/settings_window.py:135
+#: fileconverter/ui/settings_window_tk.py:153
+msgid "Variables: (p) path, (f) filename, (o) output ext, (i) input ext"
+msgstr ""
+"Variabler: (p) sökväg, (f) filnamn, (o) utdata-ändelse, (i) indata-ändelse"
+
+#: fileconverter/ui/native_ui.py:362 fileconverter/ui/settings_window.py:231
+#: fileconverter/ui/settings_window_tk.py:215
+msgid "Max jobs:"
+msgstr "Max. jobb:"
+
+#: fileconverter/ui/native_ui.py:363 fileconverter/ui/settings_window.py:234
+#: fileconverter/ui/settings_window_tk.py:223
+msgid "Auto-close when done"
+msgstr "Stäng automatiskt när klart"
+
+#: fileconverter/ui/native_ui.py:364 fileconverter/ui/settings_window.py:244
+#: fileconverter/ui/settings_window_tk.py:233
+msgid "Run at low priority"
+msgstr ""
+
+#: fileconverter/ui/native_ui.py:365 fileconverter/ui/settings_window.py:256
+#: fileconverter/ui/settings_window_tk.py:237
+msgid "GPU accel:"
+msgstr "GPU-acceleration:"
+
+#: fileconverter/ui/native_ui.py:366 fileconverter/ui/settings_window.py:275
+#: fileconverter/ui/settings_window_tk.py:248
+msgid "Language:"
+msgstr "Språk:"
+
+#: fileconverter/ui/native_ui.py:367 fileconverter/ui/settings_window.py:309
+#: fileconverter/ui/settings_window_tk.py:314
+msgid "Select a preset to edit"
+msgstr "Välj ett förval att redigera"
+
+#: fileconverter/ui/native_ui.py:433 fileconverter/ui/preset_picker.py:49
+#: fileconverter/ui/preset_picker_tk.py:45
+#, python-brace-format
+msgid "{count} file selected"
+msgstr "{count} fil vald"
+
+#: fileconverter/ui/native_ui.py:434 fileconverter/ui/preset_picker.py:51
+#: fileconverter/ui/preset_picker_tk.py:47
+#, python-brace-format
+msgid "{count} files selected"
+msgstr "{count} filer valda"
+
+#: fileconverter/ui/native_ui.py:437 fileconverter/ui/preset_picker.py:36
+#: fileconverter/ui/preset_picker_tk.py:39
+msgid "File Converter — Select Preset"
+msgstr "File Converter — Välj förval"
+
+#: fileconverter/ui/native_ui.py:445 fileconverter/ui/preset_picker.py:98
+#: fileconverter/ui/preset_picker_tk.py:84
+msgid "Convert"
+msgstr "Konvertera"
+
+#: fileconverter/ui/picker.py:85 fileconverter/ui/preset_picker.py:140
+#: fileconverter/ui/preset_picker_tk.py:130
+msgid "No compatible presets"
+msgstr "Inga kompatibla förval"
+
+#: fileconverter/ui/picker.py:86 fileconverter/ui/preset_picker.py:141
+#: fileconverter/ui/preset_picker_tk.py:131
+#, python-brace-format
+msgid "No presets support all selected file types: {types}"
+msgstr "Inget förval stödjer alla valda filtyper: {types}"
+
+#~ msgid "Auto-detect"
+#~ msgstr "Upptäck automatiskt"
+
+#~ msgid "GTK 4 is required for the settings window."
+#~ msgstr "GTK 4 krävs för inställningsfönstret."
+
+#~ msgid "GTK not available, running headless."
+#~ msgstr "GTK ej tillgängligt, kör utan gränssnitt."
+
+#~ msgid "NVENC (NVIDIA)"
+#~ msgstr "NVENC (NVIDIA)"
+
+#~ msgid "Off"
+#~ msgstr "Av"
+
+#~ msgid "VAAPI (AMD/Intel)"
+#~ msgstr "VAAPI (AMD/Intel)"
