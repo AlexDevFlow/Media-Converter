@@ -39,6 +39,10 @@ class Settings:
     exit_delay_seconds: int = 3
     hardware_acceleration: str = "off"  # off | auto | nvenc | vaapi | videotoolbox
     language: str = "auto"  # auto (system) | locale code like "it_IT"
+    # Nice value for the tools we spawn. 0 is "same as us"; positive yields CPU
+    # to everything else, which only costs anything while something else wants
+    # it. Off by default so a conversion behaves as it always has unless asked.
+    conversion_niceness: int = 0
     presets: list[ConversionPreset] = field(default_factory=list)
     # Bundled presets the user deleted. Without this, the additive merge in
     # load_settings() would re-add them on the very next load, making "Remove"
@@ -54,6 +58,7 @@ class Settings:
             "exit_delay_seconds": self.exit_delay_seconds,
             "hardware_acceleration": self.hardware_acceleration,
             "language": self.language,
+            "conversion_niceness": self.conversion_niceness,
             "removed_presets": list(self.removed_presets),
             "presets": [p.to_dict() for p in self.presets],
         }
@@ -103,6 +108,10 @@ class Settings:
             max_simultaneous_conversions=_int("max_simultaneous_conversions", 2, 1, 16),
             exit_when_done=_bool("exit_when_done", True),
             exit_delay_seconds=_int("exit_delay_seconds", 3, 0, 3600),
+            # Floor of 0: a negative nice value raises priority, which only root
+            # may do — a well-meant -5 in a config would make every conversion
+            # fail to launch instead of running faster.
+            conversion_niceness=_int("conversion_niceness", 0, 0, 19),
             hardware_acceleration=hw,
             language=lang,
             presets=presets,

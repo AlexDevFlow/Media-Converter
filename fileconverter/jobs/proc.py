@@ -20,6 +20,7 @@ what PyInstaller saved in *_ORIG, and drop the variables we inject.
 """
 
 from __future__ import annotations
+import functools
 import os
 import sys
 
@@ -54,6 +55,46 @@ class Cancelled(RuntimeError):
     """The user cancelled while an external tool was running."""
 
 
+def configured_niceness() -> int:
+    """The `conversion_niceness` setting, or 0 when it can't be read.
+
+    Cached: this is consulted once per spawned tool, and re-parsing the YAML
+    each time would be silly. Tests clear it with `configured_niceness.cache_clear()`.
+    """
+    try:
+        from fileconverter.config import load_settings
+        return max(0, min(19, load_settings().conversion_niceness))
+    except Exception:
+        # A tool must still run if the settings file is unreadable.
+        return 0
+
+
+configured_niceness = functools.lru_cache(maxsize=1)(configured_niceness)
+
+
+def lower_priority(proc) -> None:
+    """Nice down a freshly spawned tool, if the user asked for that.
+
+    Applied from here rather than through Popen's preexec_fn, which runs
+    between fork and exec in a process that may hold locks from any of our
+    threads — the documented way to deadlock a threaded program.
+
+    Targets the process group, because these tools spawn children (soffice is
+    a wrapper script) and the point is to nice the actual worker. Every failure
+    is ignored: priority is a preference, not a precondition for converting.
+    """
+    n = configured_niceness()
+    if n <= 0:
+        return
+    try:
+        os.setpriority(os.PRIO_PGRP, os.getpgid(proc.pid), n)
+    except (OSError, AttributeError, ProcessLookupError):
+        try:
+            os.setpriority(os.PRIO_PROCESS, proc.pid, n)
+        except (OSError, AttributeError, ProcessLookupError):
+            pass
+
+
 def run_cancellable(cmd, job, timeout: float = 600.0, poll: float = 0.1):
     """Run an external tool, killing it if the job is cancelled.
 
@@ -85,6 +126,7 @@ def run_cancellable(cmd, job, timeout: float = 600.0, poll: float = 0.1):
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, env=system_env(), start_new_session=True,
     )
+    lower_priority(proc)
 
     def _kill_tree() -> None:
         try:

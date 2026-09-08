@@ -131,6 +131,15 @@ def channels(path):
     return int(s[0]["channels"]) if s and "channels" in s[0] else None
 
 
+def duration(path):
+    """Container duration in seconds, or None when it isn't reported."""
+    d = ffprobe_json(path).get("format", {}).get("duration")
+    try:
+        return float(d)
+    except (TypeError, ValueError):
+        return None
+
+
 def has_codec_tag(path, tag):
     """True if the first video stream carries the given codec_tag_string."""
     s = streams(path, "video")

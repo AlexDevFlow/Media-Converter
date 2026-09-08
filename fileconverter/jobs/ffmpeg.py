@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from fileconverter.i18n import _
 from fileconverter.integration import install_hint
 from fileconverter.jobs.base import ConversionJob
-from fileconverter.jobs.proc import system_env
+from fileconverter.jobs.proc import lower_priority, system_env
 from fileconverter.path_helpers import generate_unique_path
 from fileconverter.presets import ConversionPreset
 
@@ -817,6 +817,7 @@ class FFmpegJob(ConversionJob):
                     text=True, bufsize=1, env=system_env(),
                     start_new_session=True,
                 )
+                lower_priority(proc)
                 last_lines = []
                 self._recent_lines = last_lines
                 try:
