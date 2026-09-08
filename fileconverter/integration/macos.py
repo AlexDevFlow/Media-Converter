@@ -515,13 +515,27 @@ def refresh_services(quiet: bool = False) -> int:
 
         # Compressing cannot be a preset click: the interesting input is a
         # number the user has in mind, so it needs a dialog of its own.
-        _write_workflow(
-            COMPRESS_WORKFLOW_NAME,
-            COMPRESS_MENU_ITEM,
-            ["public.audiovisual-content", "public.image"],
-            f"nohup {launcher} --compress \"$@\" >/dev/null 2>&1 &",
-        )
-        count += 1
+        #
+        # Its send-types go through the same resolver as every per-preset
+        # workflow rather than naming two umbrella UTIs. A .mkv on a stock Mac
+        # has a dynamic type (dyn.ah62d4rv4ge804450) that conforms to neither
+        # public.audiovisual-content nor public.image, so the hardcoded pair
+        # hid the entry on exactly the files the feature exists for.
+        from fileconverter.presets import ConversionPreset
+
+        compress_scope = ConversionPreset(
+            name="", output_type="mp4",
+            input_types=sorted({e for p in settings.presets
+                                if p.name.startswith("Compress/")
+                                for e in p.input_types}))
+        if compress_scope.input_types:
+            _write_workflow(
+                COMPRESS_WORKFLOW_NAME,
+                COMPRESS_MENU_ITEM,
+                _utis_for_preset(compress_scope, system_utis),
+                f"nohup {launcher} --compress \"$@\" >/dev/null 2>&1 &",
+            )
+            count += 1
 
     _pbs_flush()
     if not quiet:

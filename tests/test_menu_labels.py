@@ -272,3 +272,28 @@ def test_an_imported_preset_name_loses_its_control_characters():
     })
     assert "\n" not in p.name
     assert p.name == "InnocentExec=xterm"
+
+
+def test_the_macos_compress_action_answers_to_the_files_it_is_for(monkeypatch):
+    """Its send-types must come from the same resolver every per-preset
+    workflow uses. A .mkv on a stock Mac has a dynamic UTI conforming to
+    neither public.audiovisual-content nor public.image, so a hardcoded pair
+    of umbrellas hid the entry on exactly the files it exists for."""
+    from fileconverter.integration import macos
+
+    made = {}
+    monkeypatch.setattr(macos, "_write_menu_json", lambda settings: None)
+    monkeypatch.setattr(macos, "_clean_workflows", lambda: [])
+    monkeypatch.setattr(macos, "_extension_enabled", lambda: False)
+    monkeypatch.setattr(macos, "_pbs_flush", lambda: None)
+    monkeypatch.setattr(macos, "_write_workflow",
+                        lambda name, label, utis, cmd: made.setdefault(label, utis))
+    macos.refresh_services(quiet=True)
+
+    compress = made.get(macos.COMPRESS_MENU_ITEM)
+    assert compress, "no compress quick action was written"
+
+    # Whatever a per-preset video workflow answers to, so does this.
+    video = made.get("To Mp4")
+    assert video, "no per-preset workflow to compare against"
+    assert set(video) <= set(compress) or "public.movie" in compress
