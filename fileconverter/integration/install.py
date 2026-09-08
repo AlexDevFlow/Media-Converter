@@ -291,6 +291,27 @@ exec {python} -m fileconverter.ui.picker "$@"
 
 # ── Nemo actions ──
 
+# ── Menus that cannot nest ──
+
+# Nemo actions sit directly in the context menu with no submenu of their own,
+# and Dolphin's X-KDE-Submenu nests exactly one level. Listing every foldered
+# preset in them turns a right-click on a video into 59 consecutive lines, so
+# they list the top-level presets and offer one entry that opens the picker —
+# which does group by family. Thunar and PCManFM already work this way.
+MORE_PRESETS_LABEL = "More presets..."
+
+
+def _flat_menu_presets(settings) -> list:
+    """The presets a non-nesting menu lists on its own."""
+    return [p for p in settings.presets if not p.folder_path]
+
+
+def _all_menu_extensions(settings) -> list[str]:
+    """Every extension any preset accepts — what the picker entry answers to."""
+    exts = {e.lower().lstrip(".") for p in settings.presets for e in p.input_types}
+    return sorted(exts)
+
+
 def _install_nemo_actions() -> bool:
     nemo_dir = Path.home() / ".local" / "share" / "nemo" / "actions"
     nemo_dir.mkdir(parents=True, exist_ok=True)
@@ -308,7 +329,7 @@ def _install_nemo_actions() -> bool:
         f.unlink()
 
     count = 0
-    for preset in settings.presets:
+    for preset in _flat_menu_presets(settings):
         safe_name = preset.name.replace("/", "-").replace(" ", "_").lower()
         action_file = nemo_dir / f"fileconverter-{safe_name}.nemo_action"
         mimetypes = ";".join(ext for ext in preset.input_types)
@@ -320,6 +341,17 @@ Selection=Any
 Extensions={mimetypes};
 """)
         count += 1
+
+    picker = LOCAL_BIN / "fileconverter-pick"
+    picker_cmd = f'"{picker}"' if picker.exists() else f'"{fc}" --pick'
+    (nemo_dir / "fileconverter-zz-more.nemo_action").write_text(f"""[Nemo Action]
+Name=File Converter: {MORE_PRESETS_LABEL}
+Comment=Open the preset picker
+Exec={picker_cmd} %F
+Selection=Any
+Extensions={';'.join(_all_menu_extensions(settings))};
+""")
+    count += 1
 
     _print(f"  [OK] Created {count} Nemo actions", "green")
     return True
@@ -397,6 +429,8 @@ def _install_dolphin_service_menu() -> bool:
         return False
 
     fc = _find_self() or shutil.which("fileconverter") or "fileconverter"
+    picker = LOCAL_BIN / "fileconverter-pick"
+    picker_cmd = f'"{picker}"' if picker.exists() else f'"{fc}" --pick'
 
     # Group presets by the set of extensions they accept — presets with
     # identical inputs share one .desktop (and therefore one MimeType line).
@@ -419,7 +453,12 @@ def _install_dolphin_service_menu() -> bool:
         if not mimes:
             continue
 
-        actions = ";".join(f"action{i}" for i in range(len(presets)))
+        # Grouping stays over every preset so the MimeType lines still cover
+        # types only a family handles, but the submenu itself lists the
+        # top-level ones and sends the rest to the picker.
+        listed = [p for p in presets if not p.folder_path]
+
+        actions = ";".join(f"action{i}" for i in range(len(listed) + 1))
         lines = [
             "[Desktop Entry]",
             "Type=Service",
@@ -429,15 +468,19 @@ def _install_dolphin_service_menu() -> bool:
             f"Actions={actions}",
             "",
         ]
-        for i, preset in enumerate(presets):
+        for i, preset in enumerate(listed):
             lines += [
                 f"[Desktop Action action{i}]",
-                # Dolphin's X-KDE-Submenu nests one level only, so the folder
-                # has to live in the label or every family collapses together.
                 f"Name={preset.menu_label}",
                 f'Exec="{fc}" --conversion-preset "{preset.name}" %F',
                 "",
             ]
+        lines += [
+            f"[Desktop Action action{len(listed)}]",
+            f"Name={MORE_PRESETS_LABEL}",
+            f"Exec={picker_cmd} %F",
+            "",
+        ]
 
         desktop_file = service_dir / f"fileconverter-group{idx}.desktop"
         desktop_file.write_text("\n".join(lines))

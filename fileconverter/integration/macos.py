@@ -483,15 +483,16 @@ def refresh_services(quiet: bool = False) -> int:
             all_exts.update(e.lower().lstrip(".") for e in preset.input_types)
         system_utis = _resolve_system_utis(all_exts)
 
-        for preset in settings.presets:
+        # Services is one flat list with no nesting, so only the top-level
+        # presets get their own entry — 94 of them would bury every other
+        # app's services. The picker entry below covers the families.
+        for preset in [p for p in settings.presets if not p.folder_path]:
             # Bundle names come from preset names; strip path separators.
             safe = preset.name.replace("/", " - ").replace(":", " ")
             command = (f"nohup {launcher} --conversion-preset "
                        f"{shlex.quote(preset.name)} \"$@\" >/dev/null 2>&1 &")
             _write_workflow(
                 f"{WORKFLOW_PREFIX}{safe}.workflow",
-                # Services is one flat list with no nesting, so a foldered
-                # preset has to carry its folder in the label.
                 preset.menu_label,
                 _utis_for_preset(preset, system_utis),
                 command,

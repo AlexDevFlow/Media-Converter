@@ -39,9 +39,8 @@ def test_nested_folders_are_joined_in_order():
 
 
 def test_every_shipped_menu_label_is_unique():
-    """Nemo actions, Dolphin's single-level submenu and macOS Quick Actions are
-    all flat lists. Two presets sharing a label there is a coin flip for the
-    user."""
+    """The picker window and any flat list show one row per preset. Two presets
+    sharing a label there is a coin flip for the user."""
     dupes = {k: v for k, v in Counter(p.menu_label for p in _presets()).items() if v > 1}
     assert not dupes, f"ambiguous menu entries: {dupes}"
 
@@ -101,8 +100,8 @@ def test_menu_json_folders_group_into_the_expected_families(tmp_path, monkeypatc
 
 # --- The Linux .desktop writers ---------------------------------------------
 
-def test_nemo_actions_are_distinguishable(tmp_path, monkeypatch):
-    """Really runs the writer and reads what it put on disk — the labels are
+def _write_nemo(tmp_path, monkeypatch):
+    """Really run the writer and read what it put on disk — the labels are
     built there, so recomputing them in the test would prove nothing."""
     from pathlib import Path
 
@@ -111,20 +110,98 @@ def test_nemo_actions_are_distinguishable(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
     monkeypatch.setattr(install, "_find_self", lambda: "/usr/bin/fileconverter")
+    monkeypatch.setattr(install, "LOCAL_BIN", tmp_path / ".local/bin")
 
     assert install._install_nemo_actions() is True
+    return list((tmp_path / ".local/share/nemo/actions").glob("*.nemo_action"))
 
-    written = list((tmp_path / ".local/share/nemo/actions").glob("*.nemo_action"))
-    assert len(written) == len(_presets()), "one action per preset"
 
-    names = []
-    for f in written:
-        for line in f.read_text().splitlines():
-            if line.startswith("Name="):
-                names.append(line[5:])
+def _names(files):
+    return [line[5:] for f in files for line in f.read_text().splitlines()
+            if line.startswith("Name=")]
+
+
+def test_nemo_lists_the_top_level_presets_and_one_picker_entry(tmp_path, monkeypatch):
+    """A Nemo action sits directly in the context menu with no submenu to hide
+    in, so listing all 94 presets put 59 consecutive rows on a right-clicked
+    video. The families live behind the picker instead."""
+    written = _write_nemo(tmp_path, monkeypatch)
+    top_level = [p for p in _presets() if not p.folder_path]
+    assert len(written) == len(top_level) + 1
+
+
+def test_nemo_offers_the_picker_for_everything_convertible(tmp_path, monkeypatch):
+    """The picker entry is the only way to reach a family from Nemo, so it has
+    to appear for every extension any preset accepts — not just the ones the
+    listed presets happen to cover."""
+    written = _write_nemo(tmp_path, monkeypatch)
+    picker = [f for f in written if "more" in f.name]
+    assert len(picker) == 1
+    text = picker[0].read_text()
+    assert "--pick" in text or "fileconverter-pick" in text
+
+    listed = {e for line in text.splitlines() if line.startswith("Extensions=")
+              for e in line[11:].split(";") if e}
+    every = {e.lower().lstrip(".") for p in _presets() for e in p.input_types}
+    assert listed == every
+
+
+def test_nemo_actions_are_distinguishable(tmp_path, monkeypatch):
+    names = _names(_write_nemo(tmp_path, monkeypatch))
     dupes = {k: v for k, v in Counter(names).items() if v > 1}
     assert not dupes, f"Nemo would show identical actions: {dupes}"
-    assert "File Converter: Scale 720p → To Mp4" in names
+
+
+def test_no_family_reaches_the_flat_nemo_menu(tmp_path, monkeypatch):
+    """The arrow is what a foldered preset looks like in a flat list. None
+    should be left."""
+    assert not [n for n in _names(_write_nemo(tmp_path, monkeypatch)) if "\u2192" in n]
+
+
+def test_dolphin_groups_stay_short_and_end_with_the_picker(tmp_path, monkeypatch):
+    """Dolphin does have a submenu, but it nests one level only — the families
+    would still land in it as one 43-entry list."""
+    from pathlib import Path
+
+    from fileconverter.integration import install
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(install, "_find_self", lambda: "/usr/bin/fileconverter")
+    monkeypatch.setattr(install, "LOCAL_BIN", tmp_path / ".local/bin")
+
+    assert install._install_dolphin_service_menu() is True
+
+    files = list((tmp_path / ".local/share/kio/servicemenus").glob("*.desktop"))
+    assert files
+    for f in files:
+        names = _names([f])
+        assert names[-1] == install.MORE_PRESETS_LABEL, f"{f.name} has no picker entry"
+        assert not [n for n in names if "\u2192" in n], f"{f.name} lists a family"
+        # Declared action count must match the blocks actually written, or
+        # Dolphin silently drops the ones it cannot resolve.
+        declared = [line for line in f.read_text().splitlines()
+                    if line.startswith("Actions=")][0][8:].strip(";").split(";")
+        assert len(declared) == len(names)
+
+
+def test_macos_quick_actions_skip_the_families(monkeypatch):
+    """Services is one flat list shared with every other app on the machine."""
+    from fileconverter.integration import macos
+
+    made = []
+    monkeypatch.setattr(macos, "_write_menu_json", lambda settings: None)
+    monkeypatch.setattr(macos, "_clean_workflows", lambda: [])
+    monkeypatch.setattr(macos, "_extension_enabled", lambda: False)
+    monkeypatch.setattr(macos, "_resolve_system_utis", lambda exts: {})
+    monkeypatch.setattr(macos, "_write_workflow",
+                        lambda name, label, utis, cmd: made.append(label))
+    monkeypatch.setattr(macos, "_pbs_flush", lambda: None)
+    macos.refresh_services(quiet=True)
+
+    top_level = [p for p in _presets() if not p.folder_path]
+    assert len([m for m in made if m != macos.PICKER_MENU_ITEM]) == len(top_level)
+    assert macos.PICKER_MENU_ITEM in made
 
 
 def test_a_preset_that_needs_no_folder_reads_naturally():
@@ -132,4 +209,4 @@ def test_a_preset_that_needs_no_folder_reads_naturally():
     plain = [p for p in _presets() if not p.folder_path]
     assert plain, "expected some top-level presets"
     for p in plain:
-        assert "→" not in p.menu_label
+        assert "\u2192" not in p.menu_label
