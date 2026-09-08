@@ -277,15 +277,25 @@ def import_presets(path, settings: Settings | None = None):
     had previously deleted comes back, since save_settings derives the removed
     list from what is present.
 
-    Returns (added, updated) as lists of names.
+    A preset identical to the one already there counts as unchanged, not as a
+    replacement. This is not cosmetic: the realistic way to share presets is to
+    send the whole exported set, so of 94 incoming presets 92 are the untouched
+    defaults and 2 are the ones worth knowing about. Reporting "replaced 94"
+    buries exactly the information the user opened the terminal for.
+
+    Returns (added, updated, unchanged) as lists of names.
     """
     incoming = read_preset_file(path)
     settings = settings if settings is not None else load_settings()
 
     by_name = {p.name: i for i, p in enumerate(settings.presets)}
-    added, updated = [], []
+    added, updated, unchanged = [], [], []
     for p in incoming:
         if p.name in by_name:
+            current = settings.presets[by_name[p.name]]
+            if current.to_dict() == p.to_dict():
+                unchanged.append(p.name)
+                continue
             settings.presets[by_name[p.name]] = p
             updated.append(p.name)
         else:
@@ -294,7 +304,7 @@ def import_presets(path, settings: Settings | None = None):
             added.append(p.name)
 
     save_settings(settings)
-    return added, updated
+    return added, updated, unchanged
 
 
 def save_settings(settings: Settings) -> None:

@@ -132,9 +132,10 @@ def test_missing_file_raises_rather_than_tracebacks(tmp_path):
 def test_import_adds_new_presets(tmp_path):
     f = tmp_path / "in.yaml"
     export_presets(f, [_p("Brand New")])
-    added, updated = import_presets(f)
+    added, updated, unchanged = import_presets(f)
     assert "Brand New" in added
     assert updated == []
+    assert unchanged == []
     assert "Brand New" in {p.name for p in config.load_settings().presets}
 
 
@@ -142,7 +143,7 @@ def test_import_replaces_a_preset_of_the_same_name(tmp_path):
     """The reason to import someone's "To Mp4" is to get *their* "To Mp4"."""
     f = tmp_path / "in.yaml"
     export_presets(f, [_p("To Mp4", video_quality=99)])
-    added, updated = import_presets(f)
+    added, updated, unchanged = import_presets(f)
     assert added == []
     assert "To Mp4" in updated
     got = next(p for p in config.load_settings().presets if p.name == "To Mp4")
@@ -198,11 +199,30 @@ def test_export_then_import_is_a_no_op(tmp_path):
     settings = config.load_settings()
     f = tmp_path / "all.yaml"
     export_presets(f, settings.presets)
-    added, updated = import_presets(f)
+    added, updated, unchanged = import_presets(f)
     assert added == []
-    assert len(updated) == len(settings.presets)
+    assert updated == [], "identical presets must not be reported as replaced"
+    assert len(unchanged) == len(settings.presets)
     assert [p.name for p in config.load_settings().presets] == \
            [p.name for p in settings.presets]
+
+
+def test_a_shared_file_reports_only_what_actually_differs(tmp_path):
+    """The realistic case: someone sends their whole exported set, of which two
+    presets differ from yours. Those two are the whole point of the message."""
+    settings = config.load_settings()
+    theirs = list(settings.presets)
+    i = next(n for n, p in enumerate(theirs) if p.name == "To Mp4")
+    theirs[i] = _p("To Mp4", video_quality=99)
+    theirs.append(_p("Their Own Thing"))
+
+    f = tmp_path / "theirs.yaml"
+    export_presets(f, theirs)
+    added, updated, unchanged = import_presets(f)
+
+    assert added == ["Their Own Thing"]
+    assert updated == ["To Mp4"]
+    assert len(unchanged) == len(settings.presets) - 1
 
 
 def test_round_trip_preserves_the_shipped_families(tmp_path):

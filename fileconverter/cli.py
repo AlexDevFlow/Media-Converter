@@ -100,7 +100,7 @@ def _summarise_names(names: list[str], limit: int = 8) -> str:
 def _import_presets(path: str) -> None:
     from fileconverter.config import import_presets
     try:
-        added, updated = import_presets(path)
+        added, updated, unchanged = import_presets(path)
     except (ValueError, OSError) as e:
         print(_("Could not import presets: {error}").format(error=e), file=sys.stderr)
         sys.exit(1)
@@ -110,6 +110,10 @@ def _import_presets(path: str) -> None:
     if updated:
         print(_("Replaced {count}: {names}").format(
             count=len(updated), names=_summarise_names(updated)))
+    # Only worth a line when something else did change: on its own it says the
+    # same thing as the "nothing to import" message below.
+    if unchanged and (added or updated):
+        print(_("Already identical: {count}").format(count=len(unchanged)))
     if not added and not updated:
         print(_("Nothing to import — those presets are already in your settings."))
 
