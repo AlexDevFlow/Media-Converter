@@ -238,6 +238,16 @@ _AUDIO_ONLY_OUTPUTS = {"aac", "ac3", "aiff", "flac", "m4a", "mp3", "ogg",
 # back at 4.88 MB. Anything offering a size target must check this first.
 TARGET_SIZE_OUTPUTS = {"mp4", "mkv", "mov"}
 
+# Output types _build_arguments has a real builder for. Anything else falls to
+# the generic `-i input output` passthrough, which is fine for a conversion the
+# user asked for by name but is wrong for a compression: every quality, bitrate
+# and scale setting is dropped and the result is whatever ffmpeg's defaults
+# produce — which can be larger than the input, reported as success.
+BUILT_OUTPUTS = {
+    "aac", "ac3", "aiff", "avi", "flac", "gif", "ico", "jp2", "m4a", "mp3",
+    "mp4", "mkv", "mov", "ogg", "ogv", "opus", "wav", "wma", "webm",
+}
+
 
 def _split_custom_command(cmd: str) -> list[str]:
     """Split a user-written ffmpeg argument string into argv items.

@@ -18,7 +18,7 @@ from gi.repository import Gtk  # noqa: E402
 
 from fileconverter.compress import (  # noqa: E402
     LEVELS, build_preset, plan_for_target_size, probe_files, spawn_conversion,
-    supports_target_size,
+    supports_compression, supports_target_size,
 )
 from fileconverter.i18n import _  # noqa: E402
 
@@ -136,17 +136,25 @@ class CompressWindow(Gtk.ApplicationWindow):
         self.size_spin.set_sensitive(by_size)
         self.level_combo.set_sensitive(not by_size)
         if not by_size:
+            skipped = len(self.files) - len(self._compressible())
+            note = (_(" {count} cannot be re-encoded and will be skipped.")
+                    .format(count=skipped) if skipped else "")
             self.estimate.set_text(
                 _("Re-encodes at a fixed quality. The result is as small as "
-                  "that quality allows, which depends on the file."))
+                  "that quality allows, which depends on the file.") + note)
             self.go.set_sensitive(True)
             return
         self.go.set_sensitive(True)
         self.estimate.set_text(self._describe(self.size_spin.get_value()))
 
+    def _compressible(self) -> list[dict]:
+        """The selected files re-encoding can actually do something with."""
+        return [f for f in self.files if supports_compression(f["path"])]
+
     def _sizeable(self) -> list[dict]:
         """The selected files a target size can actually be honoured for."""
-        return [f for f in self.files if supports_target_size(f["path"])]
+        return [f for f in self._compressible()
+                if supports_target_size(f["path"])]
 
     def _describe(self, target: float) -> str:
         """The sentence under the controls: what this will actually do."""
@@ -224,7 +232,7 @@ class CompressWindow(Gtk.ApplicationWindow):
     def _on_go(self, *_args) -> None:
         target = self._target_mb()
         if target is None:
-            todo = list(self.files)
+            todo = self._compressible()
         else:
             todo = [f for f in self._sizeable() if f["size_mb"] > target]
         if not todo:

@@ -284,3 +284,49 @@ def test_a_quality_compression_is_offered_for_every_format(tmp_path):
         f = tmp_path / name
         f.write_bytes(b"x" * 1000)
         assert build_preset(level="light", input_path=str(f))
+
+
+# --- Formats re-encoding cannot help ------------------------------------------
+
+@pytest.mark.parametrize("name,ok", [
+    ("a.mp4", True), ("a.mkv", True), ("a.webm", True), ("a.avi", True),
+    ("a.jpg", True), ("a.png", True), ("a.mp3", True),
+    ("a.ts", False), ("a.flv", False), ("a.wmv", False), ("a.m2ts", False),
+])
+def test_only_formats_with_a_real_builder_are_compressible(name, ok):
+    """Without a builder, _build_arguments falls to a bare `-i input output`
+    and every quality, bitrate and scale setting is dropped. The result is
+    whatever ffmpeg's defaults produce — it can be larger than the input — and
+    it is reported as a successful compression."""
+    from fileconverter.compress import supports_compression
+
+    assert supports_compression(name) is ok
+
+
+def test_compressing_a_format_without_a_builder_is_refused(tmp_path):
+    from fileconverter.compress import build_preset
+
+    f = tmp_path / "clip.ts"
+    f.write_bytes(b"x" * 1_000_000)
+    with pytest.raises(ValueError) as e:
+        build_preset(level="strong", input_path=str(f))
+    assert "re-encoded" in str(e.value)
+
+
+def test_the_builder_list_matches_the_dispatcher():
+    """BUILT_OUTPUTS is a hand-kept list beside a chain of elifs. If a format
+    gains a builder and is not added here, compression quietly refuses it; if
+    one is removed, compression quietly ruins it."""
+    import inspect
+    import re
+
+    from fileconverter.jobs.ffmpeg import BUILT_OUTPUTS, FFmpegJob
+
+    src = inspect.getsource(FFmpegJob._build_arguments)
+    dispatched = set(re.findall(r'out_type == "([a-z0-9]+)"', src))
+    dispatched |= set(re.findall(r'out_type in \("([^)]+)"\)',
+                                 src.replace('", "', '","'))[0].split('","')) \
+        if 'out_type in (' in src else set()
+    assert dispatched == BUILT_OUTPUTS, (
+        f"only in dispatcher: {dispatched - BUILT_OUTPUTS}; "
+        f"only in list: {BUILT_OUTPUTS - dispatched}")

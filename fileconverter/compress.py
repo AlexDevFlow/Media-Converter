@@ -12,7 +12,9 @@ import os
 import shutil
 
 from fileconverter.i18n import _
-from fileconverter.jobs.ffmpeg import TARGET_SIZE_OUTPUTS, probe_duration
+from fileconverter.jobs.ffmpeg import (
+    BUILT_OUTPUTS, TARGET_SIZE_OUTPUTS, probe_duration,
+)
 from fileconverter.presets import SAME_AS_INPUT, ConversionPreset
 
 # Quality levels, mirroring the shipped Compress family so the dialog opens on
@@ -167,6 +169,28 @@ def estimated_size_mb(duration_s: float, video_kbps: int,
     return (video_kbps + max(0, audio_kbps)) * duration_s / (8000 * _OVERHEAD)
 
 
+def _resolved_type(path: str) -> str:
+    from fileconverter.presets import SAME_AS_INPUT, ConversionPreset
+
+    return ConversionPreset(
+        name="", output_type=SAME_AS_INPUT).resolved_output_type(path)
+
+
+def supports_compression(path: str) -> bool:
+    """Whether re-encoding this file into itself does anything at all.
+
+    ImageMagick handles the image types; ffmpeg needs a builder, and without
+    one it falls through to a bare `-i input output`, dropping every setting
+    the compression was made of. The output is then whatever ffmpeg's defaults
+    give — for a .ts, .flv or .wmv that is a file of an unrelated size,
+    reported as a successful compression.
+    """
+    from fileconverter.jobs.factory import _IMAGEMAGICK_OUTPUTS
+
+    out = _resolved_type(path)
+    return out in BUILT_OUTPUTS or out in _IMAGEMAGICK_OUTPUTS
+
+
 def supports_target_size(path: str) -> bool:
     """Whether "make this N megabytes" means anything for this file.
 
@@ -177,10 +201,7 @@ def supports_target_size(path: str) -> bool:
     the size that was asked for. Images have no bitrate at all — hitting a size
     there means searching for a quality, which is a different job.
     """
-    from fileconverter.presets import SAME_AS_INPUT, ConversionPreset
-
-    probe = ConversionPreset(name="", output_type=SAME_AS_INPUT)
-    return probe.resolved_output_type(path) in TARGET_SIZE_OUTPUTS
+    return _resolved_type(path) in TARGET_SIZE_OUTPUTS
 
 
 def check_target_is_smaller(input_path: str, target_mb: float) -> None:
@@ -210,6 +231,10 @@ def build_preset(*, level: str = "balanced", target_mb: float | None = None,
     Never saved: it exists for the length of one conversion, which is why it
     carries a name the settings window would never show.
     """
+    if input_path and not supports_compression(input_path):
+        raise ValueError(
+            _("{name}: this format cannot be re-encoded into itself.")
+            .format(name=os.path.basename(input_path)))
     if level not in LEVELS:
         raise ValueError(_("Unknown compression level: {level}").format(level=level))
     vq, iq, default_audio = LEVELS[level]
