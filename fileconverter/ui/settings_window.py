@@ -8,7 +8,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib, Gio
 
-from fileconverter.config import load_settings, save_settings, Settings, HWACCEL_MODES
+from fileconverter.config import (
+    DEFAULT_NICENESS, HWACCEL_MODES, Settings, load_settings, save_settings,
+)
 from fileconverter.helpers import ALL_INPUT_EXTENSIONS, OUTPUT_TYPES, VIDEO_CODECS
 from fileconverter import i18n
 from fileconverter.i18n import _
@@ -234,6 +236,16 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.exit_check.connect("toggled", self._on_exit_toggled)
         global_box.append(self.exit_check)
 
+        # A checkbox, not the raw 0-19 nice value: the question a user has is
+        # "should this stay out of my way", not "which nice level". The YAML
+        # still takes any level for anyone who wants to tune it.
+        self._nice_when_on = settings.conversion_niceness or DEFAULT_NICENESS
+        self.nice_check = Gtk.CheckButton(active=settings.conversion_niceness > 0)
+        self.nice_check.set_child(Gtk.Label(label=_("Run at low priority"),
+                                            xalign=0, wrap=True, hexpand=True))
+        self.nice_check.connect("toggled", self._on_nice_toggled)
+        global_box.append(self.nice_check)
+
         # Hardware acceleration (labels index-aligned with HWACCEL_MODES)
         from fileconverter.config import HWACCEL_LABELS
         hw_labels = [_(label) for label in HWACCEL_LABELS]
@@ -348,6 +360,11 @@ class SettingsWindow(Gtk.ApplicationWindow):
 
     def _on_max_changed(self, spin):
         self.settings.max_simultaneous_conversions = int(spin.get_value())
+        self._mark_modified()
+
+    def _on_nice_toggled(self, check):
+        self.settings.conversion_niceness = (
+            self._nice_when_on if check.get_active() else 0)
         self._mark_modified()
 
     def _on_exit_toggled(self, check):

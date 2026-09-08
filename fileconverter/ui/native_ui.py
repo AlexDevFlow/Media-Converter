@@ -361,12 +361,28 @@ def _settings_payload(settings: Settings) -> dict:
                 "template_hint": _("Variables: (p) path, (f) filename, (o) output ext, (i) input ext"),
                 "max_jobs": _("Max jobs:"),
                 "auto_close": _("Auto-close when done"),
+                "low_priority": _("Run at low priority"),
                 "gpu_accel": _("GPU accel:"),
                 "language": _("Language:"),
                 "select_preset": _("Select a preset to edit"),
             },
         },
     }
+
+
+# Keys the settings panel does not send back. The panel builds its payload from
+# the widgets it has, so anything it has no widget for is simply absent — and
+# Settings.from_dict() would then hand back the field's default, silently
+# undoing a setting the user had put in the YAML by hand. Every one of these
+# was found the same way, after the fact.
+_PANEL_OMITS = ("version", "exit_delay_seconds", "conversion_niceness")
+
+
+def _merge_panel_settings(data: dict, current: Settings) -> Settings:
+    """The panel's payload, with the fields it never sends carried over."""
+    for key in _PANEL_OMITS:
+        data.setdefault(key, getattr(current, key))
+    return Settings.from_dict(data)
 
 
 def run_settings() -> None:
@@ -385,9 +401,7 @@ def run_settings() -> None:
             if msg.get("action") == "save":
                 data = msg.get("settings") or {}
                 old_lang = settings.language
-                data.setdefault("version", settings.version)
-                data.setdefault("exit_delay_seconds", settings.exit_delay_seconds)
-                settings = Settings.from_dict(data)
+                settings = _merge_panel_settings(data, settings)
                 save_settings(settings)
                 try:
                     from fileconverter.integration.macos import refresh_services

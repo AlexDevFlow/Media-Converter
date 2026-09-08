@@ -11,7 +11,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from fileconverter.config import (
-    HWACCEL_LABELS, HWACCEL_MODES, Settings, load_settings, save_settings,
+    DEFAULT_NICENESS, HWACCEL_LABELS, HWACCEL_MODES, Settings,
+    load_settings, save_settings,
 )
 from fileconverter.helpers import ALL_INPUT_EXTENSIONS, OUTPUT_TYPES, VIDEO_CODECS
 from fileconverter import i18n
@@ -223,18 +224,28 @@ class SettingsWindow:
                         variable=self.exit_var).grid(
             row=1, column=0, columnspan=2, sticky="w", pady=2)
 
-        ttk.Label(glob, text=_("GPU accel:")).grid(row=2, column=0, sticky="w")
+        # A checkbox, not the raw 0-19 nice value: the question a user has is
+        # "should this stay out of my way", not "which nice level". The YAML
+        # still takes any level for anyone who wants to tune it.
+        self._nice_when_on = settings.conversion_niceness or DEFAULT_NICENESS
+        self.nice_var = tk.BooleanVar(value=settings.conversion_niceness > 0)
+        self.nice_var.trace_add("write", self._on_nice_toggled)
+        ttk.Checkbutton(glob, text=_("Run at low priority"),
+                        variable=self.nice_var).grid(
+            row=2, column=0, columnspan=2, sticky="w", pady=2)
+
+        ttk.Label(glob, text=_("GPU accel:")).grid(row=3, column=0, sticky="w")
         hw_labels = [_(label) for label in HWACCEL_LABELS]
         current_hw = (settings.hardware_acceleration
                       if settings.hardware_acceleration in HWACCEL_MODES else "off")
         self.hw_var = tk.StringVar(value=hw_labels[HWACCEL_MODES.index(current_hw)])
         hw_combo = ttk.Combobox(glob, textvariable=self.hw_var, values=hw_labels,
                                 state="readonly", width=20)
-        hw_combo.grid(row=2, column=1, sticky="w", pady=2)
+        hw_combo.grid(row=3, column=1, sticky="w", pady=2)
         hw_combo.bind("<<ComboboxSelected>>",
                       lambda e: self._on_hw_changed(hw_labels))
 
-        ttk.Label(glob, text=_("Language:")).grid(row=3, column=0, sticky="w")
+        ttk.Label(glob, text=_("Language:")).grid(row=4, column=0, sticky="w")
         detected = i18n.detect_system_language() or ""
         detected_label = dict(i18n.SUPPORTED_LANGUAGES).get(detected)
         auto_label = (_("System default ({name})").format(name=detected_label)
@@ -247,7 +258,7 @@ class SettingsWindow:
             value=self._lang_labels[i18n.LANGUAGE_CODES.index(current_lang)])
         lang_combo = ttk.Combobox(glob, textvariable=self.lang_var,
                                   values=self._lang_labels, state="readonly", width=20)
-        lang_combo.grid(row=3, column=1, sticky="w", pady=2)
+        lang_combo.grid(row=4, column=1, sticky="w", pady=2)
         lang_combo.bind("<<ComboboxSelected>>", self._on_lang_changed)
 
         ttk.Label(left, text=_("Presets")).pack(anchor="w", pady=(8, 2))
@@ -367,6 +378,11 @@ class SettingsWindow:
 
     def _on_exit_toggled(self, *args):
         self.settings.exit_when_done = self.exit_var.get()
+        self._mark_modified()
+
+    def _on_nice_toggled(self, *args):
+        self.settings.conversion_niceness = (
+            self._nice_when_on if self.nice_var.get() else 0)
         self._mark_modified()
 
     def _on_hw_changed(self, hw_labels):

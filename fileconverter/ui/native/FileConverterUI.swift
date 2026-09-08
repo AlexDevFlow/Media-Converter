@@ -397,6 +397,11 @@ final class SettingsVM: ObservableObject {
     @Published var selection: UUID?
     @Published var maxJobs = 2
     @Published var exitWhenDone = true
+    // A checkbox, not the raw 0-19 nice value: the question a user has is
+    // "should this stay out of my way", not "which nice level". The YAML still
+    // takes any level. niceWhenOn remembers a hand-tuned one across a toggle.
+    @Published var lowPriority = false
+    var niceWhenOn = 10
     @Published var hwLabel = ""
     @Published var langLabel = ""
     @Published var modified = false
@@ -436,6 +441,9 @@ final class SettingsVM: ObservableObject {
             exitDelay = (s["exit_delay_seconds"] as? NSNumber)?.intValue ?? 3
             maxJobs = (s["max_simultaneous_conversions"] as? NSNumber)?.intValue ?? 2
             exitWhenDone = (s["exit_when_done"] as? NSNumber)?.boolValue ?? true
+            let nice = (s["conversion_niceness"] as? NSNumber)?.intValue ?? 0
+            lowPriority = nice > 0
+            if nice > 0 { niceWhenOn = nice }
             let hwMode = s["hardware_acceleration"] as? String ?? "off"
             hwLabel = hwLabels.indices.contains(hwModes.firstIndex(of: hwMode) ?? -1)
                 ? hwLabels[hwModes.firstIndex(of: hwMode)!] : (hwLabels.first ?? "")
@@ -477,6 +485,7 @@ final class SettingsVM: ObservableObject {
         return ["version": version,
                 "max_simultaneous_conversions": maxJobs,
                 "exit_when_done": exitWhenDone,
+                "conversion_niceness": lowPriority ? niceWhenOn : 0,
                 "exit_delay_seconds": exitDelay,
                 "hardware_acceleration": hw,
                 "language": lang,
@@ -628,6 +637,11 @@ struct SettingsWindowView: View {
                                isOn: Binding(
                                 get: { model.exitWhenDone },
                                 set: { model.exitWhenDone = $0; model.markModified() }))
+                            .toggleStyle(.checkbox)
+                        Toggle(str(model.strings, "low_priority", "Run at low priority"),
+                               isOn: Binding(
+                                get: { model.lowPriority },
+                                set: { model.lowPriority = $0; model.markModified() }))
                             .toggleStyle(.checkbox)
                         HStack {
                             Text(str(model.strings, "gpu_accel", "GPU accel:"))

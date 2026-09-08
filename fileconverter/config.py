@@ -12,6 +12,10 @@ import yaml
 from fileconverter.i18n import _
 from fileconverter.presets import ConversionPreset
 
+# The nice level the settings checkbox turns on. 10 is a real yield without
+# being the 19 that starves a conversion behind any busy background task.
+DEFAULT_NICENESS = 10
+
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "fileconverter"
 CONFIG_FILE = CONFIG_DIR / "settings.yaml"
 
