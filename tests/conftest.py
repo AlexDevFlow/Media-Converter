@@ -7,8 +7,27 @@ machine missing (say) LibreOffice.
 
 from __future__ import annotations
 
+import atexit
 import os
+import shutil
 import subprocess
+import tempfile
+
+# ── Redirect HOME before anything imports fileconverter ──────────────────────
+#
+# config.py resolves CONFIG_DIR at import time, from $XDG_CONFIG_HOME or
+# $HOME. Test modules import fileconverter.config at *their* module level,
+# which pytest executes during collection — before any fixture has run. A
+# session fixture that sets HOME is therefore too late: by the time it runs,
+# CONFIG_DIR is already bound to the developer's real ~/.config/fileconverter,
+# and the suite spends the rest of the run reading their personal presets and
+# saving over them. It did exactly that from v1.4.0 until this was noticed.
+#
+# conftest.py is imported before any test module, so here is early enough.
+_TEST_HOME = tempfile.mkdtemp(prefix="fileconverter-test-home-")
+os.environ["HOME"] = _TEST_HOME
+os.environ["XDG_CONFIG_HOME"] = os.path.join(_TEST_HOME, ".config")
+atexit.register(shutil.rmtree, _TEST_HOME, True)
 
 import pytest
 
@@ -16,21 +35,29 @@ import fcutil
 
 
 @pytest.fixture(scope="session", autouse=True)
-def isolated_home(tmp_path_factory):
-    """Point HOME at a throwaway dir.
+def isolated_home():
+    """The throwaway HOME set up at import time, as a fixture.
 
-    LibreOffice keeps its user profile under $HOME; isolating it means the test
-    suite never touches (or deadlocks against) a LibreOffice instance the user
-    has open, and each run starts from a clean profile.
+    LibreOffice keeps its user profile under $HOME, so isolating it also means
+    the suite never touches (or deadlocks against) a LibreOffice the user has
+    open, and every run starts from a clean profile.
     """
-    home = tmp_path_factory.mktemp("home")
-    old = os.environ.get("HOME")
-    os.environ["HOME"] = str(home)
-    try:
-        yield str(home)
-    finally:
-        if old is not None:
-            os.environ["HOME"] = old
+    return _TEST_HOME
+
+
+@pytest.fixture(autouse=True)
+def clean_config():
+    """Each test starts from the shipped defaults.
+
+    Tests that save settings would otherwise leave them for whatever runs next,
+    which is how an ordering-dependent failure gets in: a preset one test adds
+    is still there when another counts them.
+    """
+    from fileconverter.config import CONFIG_FILE
+
+    if CONFIG_FILE.exists():
+        CONFIG_FILE.unlink()
+    yield
 
 
 def _ffmpeg(*args):
