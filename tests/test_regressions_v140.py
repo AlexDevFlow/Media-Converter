@@ -292,6 +292,43 @@ def test_hostile_config_never_crashes_and_stays_in_bounds(data):
         assert isinstance(p.input_types, list)
 
 
+@pytest.mark.parametrize("value", ["abc", "", None, [], {}, "1.5.2"])
+def test_unparsable_numeric_setting_uses_the_default(value):
+    """The settings file invites hand-editing, so a value that isn't a number
+    is a typo. It must fall back to the caller's default instead of raising a
+    bare ValueError from inside whichever argument builder read it."""
+    p = ConversionPreset(name="X", output_type="mp4", settings={"k": value})
+    assert p.get_setting_int("k", 7) == 7
+    assert p.get_setting_float("k", 1.5) == 1.5
+
+
+@pytest.mark.parametrize("value,as_int,as_float", [
+    (3, 3, 3.0),          # plain int
+    ("3", 3, 3.0),        # YAML can hand back a quoted scalar
+    (2.7, 2, 2.7),        # float truncates for int(), as it always did
+    (True, 1, 1.0),       # bool is an int in Python; harmless either way
+    ("2.5", 99, 2.5),     # int("2.5") is a ValueError in Python, so int falls
+                          # back while float reads it fine
+])
+def test_numeric_settings_still_parse_what_they_should(value, as_int, as_float):
+    """The fallback must not swallow values that are perfectly readable —
+    YAML hands back strings for some scalars and the old behaviour relied on
+    int()/float() coercing them."""
+    p = ConversionPreset(name="X", output_type="mp4", settings={"k": value})
+    assert p.get_setting_int("k", 99) == as_int
+    assert p.get_setting_float("k", 99.0) == as_float
+
+
+def test_unparsable_scale_does_not_break_a_real_conversion(tmp_path, sample_video):
+    """The path that made this matter: image_scale/video_scale run through the
+    same accessor, so a typo there used to raise mid-conversion."""
+    job = fcutil.run_conversion(
+        tmp_path / "badscale", sample_video, "mp4",
+        settings={"video_scale": "half", "video_quality": "high"},
+    )
+    fcutil.assert_done(job)
+
+
 def test_corrupt_config_file_falls_back_to_defaults(tmp_path, monkeypatch):
     """A corrupt settings.yaml is backed up and defaults are used, rather than
     bricking the app with a YAML traceback."""

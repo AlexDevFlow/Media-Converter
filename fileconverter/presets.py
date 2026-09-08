@@ -49,10 +49,29 @@ class ConversionPreset:
         return bool(val)
 
     def get_setting_int(self, key: str, default: int = 0) -> int:
-        return int(self.settings.get(key, default))
+        """The setting as an int, falling back to `default` if it isn't one.
+
+        Settings come from a YAML file a user is invited to edit by hand, so a
+        value that won't convert is a typo, not a programming error. Raising
+        here would abort the conversion with a bare ValueError from deep inside
+        an argument builder; the caller asked for an int with a default and is
+        entitled to get one.
+        """
+        try:
+            return int(self.settings.get(key, default))
+        except (TypeError, ValueError):
+            return default
 
     def get_setting_float(self, key: str, default: float = 0.0) -> float:
-        return float(self.settings.get(key, default))
+        """The setting as a float, falling back to `default` if it isn't one.
+
+        See get_setting_int: a hand-edited value must degrade to the default
+        rather than take the conversion down.
+        """
+        try:
+            return float(self.settings.get(key, default))
+        except (TypeError, ValueError):
+            return default
 
     def accepts_extension(self, ext: str) -> bool:
         return ext.lower().lstrip(".") in self.input_types
