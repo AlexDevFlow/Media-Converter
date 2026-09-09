@@ -210,6 +210,9 @@ Supported file managers:
 # Convert a single file
 fileconverter --conversion-preset "To Mp4" video.mkv
 
+# Preset names are matched ignoring case, so this is the same thing
+fileconverter --conversion-preset "to mp4" video.mkv
+
 # Convert multiple files
 fileconverter --conversion-preset "To Mp3" *.wav
 
@@ -238,6 +241,13 @@ fileconverter --import-presets their-presets.yaml
 The exported file carries presets and nothing else — no paths, no language, no
 window preferences. Importing merges by name and reports what actually changed,
 so the presets that differ aren't buried under the ones that didn't.
+
+`--conversion-preset` matches the name ignoring case, so `"To Mp4"`, `"To MP4"`
+and `"to mp4"` all work. An exact match still wins, so if you have deliberately
+made both `"My Preset"` and `"MY PRESET"` you get the one you typed; ask for a
+spelling that matches both and it lists them rather than guessing. Ask for a
+name that does not exist and it prints all of them, which is the quickest way
+to see the list.
 
 ## Default Presets
 

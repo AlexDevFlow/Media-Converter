@@ -15,6 +15,38 @@ from fileconverter.jobs.base import ConversionJob, ConversionState, prepare_all
 from fileconverter.jobs.factory import create_job
 
 
+class AmbiguousPreset(LookupError):
+    """More than one preset matches, and only the capitalisation differs."""
+
+    def __init__(self, candidates: list[str]):
+        super().__init__(", ".join(candidates))
+        self.candidates = candidates
+
+
+def find_preset(presets, wanted: str):
+    """The preset called `wanted`, or None.
+
+    Case-insensitively, after an exact match fails. The shipped names are
+    capitalised "To Mp4", and MP4 is how anyone writes that format — so typing
+    the name from memory misses on the one character nobody would think to
+    check, and the reward is 97 lines of "available presets" on stderr.
+
+    Exact wins first, so a user who has deliberately made both "My Preset" and
+    "MY PRESET" still gets the one they typed. If only the loose match hits and
+    it hits twice, that is a question, not a guess: converting with the wrong
+    preset is worse than not converting.
+    """
+    for preset in presets:
+        if preset.name == wanted:
+            return preset
+
+    folded = wanted.casefold()
+    matches = [p for p in presets if p.name.casefold() == folded]
+    if len(matches) > 1:
+        raise AmbiguousPreset([p.name for p in matches])
+    return matches[0] if matches else None
+
+
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="fileconverter",
@@ -394,10 +426,14 @@ def main() -> None:
                   .format(error=e), file=sys.stderr)
             sys.exit(1)
     else:
-        for p in settings.presets:
-            if p.name == args.preset_name:
-                preset = p
-                break
+        try:
+            preset = find_preset(settings.presets, args.preset_name)
+        except AmbiguousPreset as e:
+            print(_("Error: '{name}' matches more than one preset.")
+                  .format(name=args.preset_name), file=sys.stderr)
+            for candidate in e.candidates:
+                print(f"  - {candidate}", file=sys.stderr)
+            sys.exit(1)
 
     if preset is None:
         print(_("Error: preset '{name}' not found.").format(name=args.preset_name), file=sys.stderr)

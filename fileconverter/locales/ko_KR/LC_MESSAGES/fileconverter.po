@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fileconverter 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/AlexDevFlow/Media-Converter/issues\n"
-"POT-Creation-Date: 2026-09-08 16:43+0200\n"
+"POT-Creation-Date: 2026-09-09 12:04+0200\n"
 "PO-Revision-Date: 2026-04-17 00:00+0000\n"
 "Last-Translator: File Converter project\n"
 "Language-Team: ko_KR\n"
@@ -14,153 +14,158 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: fileconverter/cli.py:137
+#: fileconverter/cli.py:169
 #, python-brace-format
 msgid "Could not export presets: {error}"
 msgstr ""
 
-#: fileconverter/cli.py:139
+#: fileconverter/cli.py:171
 #, python-brace-format
 msgid "Exported {count} presets to {path}"
 msgstr ""
 
-#: fileconverter/cli.py:147
+#: fileconverter/cli.py:179
 #, python-brace-format
 msgid "{names} and {count} more"
 msgstr ""
 
-#: fileconverter/cli.py:156
+#: fileconverter/cli.py:188
 #, python-brace-format
 msgid "Could not import presets: {error}"
 msgstr ""
 
-#: fileconverter/cli.py:159
+#: fileconverter/cli.py:191
 #, python-brace-format
 msgid "Added {count}: {names}"
 msgstr ""
 
-#: fileconverter/cli.py:162
+#: fileconverter/cli.py:194
 #, python-brace-format
 msgid "Replaced {count}: {names}"
 msgstr ""
 
-#: fileconverter/cli.py:167
+#: fileconverter/cli.py:199
 #, python-brace-format
 msgid "Already identical: {count}"
 msgstr ""
 
-#: fileconverter/cli.py:169
+#: fileconverter/cli.py:201
 msgid "Nothing to import — those presets are already in your settings."
 msgstr ""
 
-#: fileconverter/cli.py:183
+#: fileconverter/cli.py:215
 #, python-brace-format
 msgid "Error reading input file list: {error}"
 msgstr "입력 파일 목록 읽기 오류: {error}"
 
-#: fileconverter/cli.py:210 fileconverter/cli.py:449
+#: fileconverter/cli.py:242 fileconverter/cli.py:485
 #, python-brace-format
 msgid "FAILED: {name} — {error}"
 msgstr "실패: {name} — {error}"
 
-#: fileconverter/cli.py:215 fileconverter/cli.py:234
+#: fileconverter/cli.py:247 fileconverter/cli.py:266
 #, python-brace-format
 msgid "Done: {name} → {path}"
 msgstr "완료: {name} → {path}"
 
-#: fileconverter/cli.py:228 fileconverter/ui/native_ui.py:159
+#: fileconverter/cli.py:260 fileconverter/ui/native_ui.py:159
 #: fileconverter/ui/progress_window.py:204
 #: fileconverter/ui/progress_window_tk.py:208
 #, python-brace-format
 msgid "{done}/{total} completed, {failed} failed"
 msgstr "{done}/{total} 완료, {failed} 실패"
 
-#: fileconverter/cli.py:239 fileconverter/ui/native_ui.py:161
+#: fileconverter/cli.py:271 fileconverter/ui/native_ui.py:161
 #: fileconverter/ui/progress_window.py:206
 #: fileconverter/ui/progress_window_tk.py:210
 #, python-brace-format
 msgid "{done}/{total} completed"
 msgstr "{done}/{total} 완료"
 
-#: fileconverter/cli.py:288
+#: fileconverter/cli.py:320
 msgid "A GUI toolkit (GTK 4 or tkinter) is required for the settings window."
 msgstr ""
 
-#: fileconverter/cli.py:299 fileconverter/cli.py:313 fileconverter/cli.py:348
+#: fileconverter/cli.py:331 fileconverter/cli.py:345 fileconverter/cli.py:380
 msgid "Error: no input files specified."
 msgstr "오류: 입력 파일이 지정되지 않았습니다."
 
-#: fileconverter/cli.py:305
+#: fileconverter/cli.py:337
 msgid ""
 "A GUI toolkit (GTK 4 or tkinter) is required for the compression dialog."
 msgstr ""
 
-#: fileconverter/cli.py:324
+#: fileconverter/cli.py:356
 msgid "File Converter is not set up yet. Running setup..."
 msgstr "File Converter가 아직 설정되지 않았습니다. 설정을 실행 중..."
 
-#: fileconverter/cli.py:332
+#: fileconverter/cli.py:364
 msgid "Usage:"
 msgstr "사용법:"
 
-#: fileconverter/cli.py:333
+#: fileconverter/cli.py:365
 msgid "Convert files"
 msgstr "파일 변환"
 
-#: fileconverter/cli.py:334
+#: fileconverter/cli.py:366
 msgid "Open settings"
 msgstr "설정 열기"
 
-#: fileconverter/cli.py:335
+#: fileconverter/cli.py:367
 msgid "Re-run setup"
 msgstr "설정 다시 실행"
 
-#: fileconverter/cli.py:336
+#: fileconverter/cli.py:368
 msgid "Remove integration"
 msgstr "통합 제거"
 
-#: fileconverter/cli.py:338
+#: fileconverter/cli.py:370
 msgid "Or right-click files in your file manager!"
 msgstr "또는 파일 관리자에서 파일을 마우스 오른쪽 클릭하세요!"
 
-#: fileconverter/cli.py:342
+#: fileconverter/cli.py:374
 msgid "Error: --conversion-preset is required."
 msgstr "오류: --conversion-preset가 필요합니다."
 
-#: fileconverter/cli.py:353
+#: fileconverter/cli.py:385
 #, python-brace-format
 msgid "Error: file not found: {path}"
 msgstr "오류: 파일을 찾을 수 없음: {path}"
 
-#: fileconverter/cli.py:384
+#: fileconverter/cli.py:416
 #, python-brace-format
 msgid "Error: --preset-json has {presets} presets for {files} files."
 msgstr ""
 
-#: fileconverter/cli.py:393
+#: fileconverter/cli.py:425
 #, python-brace-format
 msgid "Error: --preset-json is not a valid preset: {error}"
 msgstr ""
 
-#: fileconverter/cli.py:403
+#: fileconverter/cli.py:432
+#, python-brace-format
+msgid "Error: '{name}' matches more than one preset."
+msgstr ""
+
+#: fileconverter/cli.py:439
 #, python-brace-format
 msgid "Error: preset '{name}' not found."
 msgstr "오류: 프리셋 '{name}'을(를) 찾을 수 없습니다."
 
-#: fileconverter/cli.py:404
+#: fileconverter/cli.py:440
 msgid "Available presets:"
 msgstr "사용 가능한 프리셋:"
 
-#: fileconverter/cli.py:413
+#: fileconverter/cli.py:449
 #, python-brace-format
 msgid "Hardware acceleration: {mode}"
 msgstr "하드웨어 가속: {mode}"
 
-#: fileconverter/cli.py:426
+#: fileconverter/cli.py:462
 msgid "No GUI toolkit available, running headless."
 msgstr ""
 
-#: fileconverter/cli.py:438
+#: fileconverter/cli.py:474
 msgid ""
 "The progress window did not run the conversion; falling back to headless."
 msgstr ""

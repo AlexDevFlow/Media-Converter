@@ -489,10 +489,20 @@ def refresh_services(quiet: bool = False) -> int:
         # presets get their own entry — 94 of them would bury every other
         # app's services. The picker entry below covers the families.
         from fileconverter.presets import sanitise_name
+        used: set = set()
         for preset in [p for p in settings.presets
                        if not p.folder_path and sanitise_name(p.name) == p.name]:
             # Bundle names come from preset names; strip path separators.
             safe = preset.name.replace("/", " - ").replace(":", " ")
+            # APFS is case-insensitive by default, so two presets differing
+            # only in capitalisation want the same bundle and the second wins.
+            key = safe.casefold()
+            if key in used:
+                n = 2
+                while f"{key} {n}" in used:
+                    n += 1
+                safe, key = f"{safe} {n}", f"{key} {n}"
+            used.add(key)
             command = (f"nohup {launcher} --conversion-preset "
                        f"{shlex.quote(preset.name)} \"$@\" >/dev/null 2>&1 &")
             _write_workflow(

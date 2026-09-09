@@ -363,8 +363,18 @@ def _install_nemo_actions() -> bool:
         f.unlink()
 
     count = 0
+    used: set[str] = set()
     for preset in _flat_menu_presets(settings):
         safe_name = preset.name.replace("/", "-").replace(" ", "_").lower()
+        # Lowercasing means "My Preset" and "MY PRESET" want the same file, so
+        # the second overwrote the first and one preset vanished from the menu
+        # while the count still claimed both. Number the collisions instead.
+        if safe_name in used:
+            n = 2
+            while f"{safe_name}-{n}" in used:
+                n += 1
+            safe_name = f"{safe_name}-{n}"
+        used.add(safe_name)
         action_file = nemo_dir / f"fileconverter-{safe_name}.nemo_action"
         mimetypes = ";".join(ext for ext in preset.input_types)
         action_file.write_text(f"""[Nemo Action]
