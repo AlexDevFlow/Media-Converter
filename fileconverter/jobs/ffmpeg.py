@@ -1293,6 +1293,9 @@ class FFmpegJob(ConversionJob):
                 self._duration_seconds = 0.0
                 self._hw_accel = "off"
                 self._passes.clear()
+                # What the discarded attempt complained about says nothing
+                # about the one that is about to replace it.
+                self._keep_original = False
                 self._build_arguments()
                 # Clean up any partial output from the failed attempt
                 for p in self.output_paths:
@@ -1362,6 +1365,7 @@ class FFmpegJob(ConversionJob):
         if os.path.exists(self.output_path):
             os.remove(self.output_path)
         self.progress = 0.0
+        self._keep_original = False     # the refusal was the encoder's, not the file's
         self._run_pass(ffmpeg, _FFmpegPass(
             capped.name, _with_bitrate(capped.arguments, kbps)))
         return capped
