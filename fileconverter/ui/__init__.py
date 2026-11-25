@@ -42,6 +42,15 @@ def _try_tk(fn_name: str, *args):
                   "compress": compress_window_tk}[fn_name]
     except ImportError as e:
         raise UINotAvailable(f"tkinter not available: {e}")
+    if sys.platform == "darwin":
+        # Apple's own Python still ships Tk 8.5, which on current macOS opens
+        # a window with nothing drawn in it. A blank window is worse than
+        # none: nothing says what went wrong, and the caller's fallback never
+        # gets its turn.
+        import tkinter
+        if tkinter.TkVersion < 8.6:
+            raise UINotAvailable(
+                f"Tk {tkinter.TkVersion} draws blank windows on this macOS")
     try:
         if fn_name == "progress":
             module.run_with_progress(*args)
@@ -80,7 +89,17 @@ def _gtk_can_open_a_display() -> bool:
     # GTK 4 returns a bool; GTK 3 returned (ok, argv).
     if isinstance(ok, tuple):
         ok = ok[0]
-    return bool(ok)
+    if not ok:
+        return False
+    # init_check can say yes with no display behind it (seen on Ubuntu 24.04
+    # without DISPLAY): the compression dialog then died inside "activate"
+    # with a traceback and exit code 0. No default display means no windows.
+    try:
+        gi.require_version("Gdk", "4.0")
+        from gi.repository import Gdk
+        return Gdk.Display.get_default() is not None
+    except Exception:
+        return True
 
 
 def _try_gtk(fn_name: str, *args):
@@ -118,18 +137,36 @@ def run_with_progress_auto(jobs, settings) -> None:
     raise last or UINotAvailable("no GUI toolkit available")
 
 
+def _try_system_dialogs(files) -> None:
+    """The compression dialog as macOS system dialogs (see compress_window_osa)."""
+    if sys.platform != "darwin":
+        raise UINotAvailable("system dialogs are macOS-only")
+    from fileconverter.ui import compress_window_osa
+    try:
+        compress_window_osa.run_compress(files)
+    except compress_window_osa.DialogUnavailable as e:
+        raise UINotAvailable(f"no system dialogs: {e}")
+
+
 def run_compress_auto(files) -> None:
     """Show the compression dialog with whichever front-end this platform has.
 
     No native branch: the macOS panel is Swift and has no compression window
     yet, so macOS falls through to tkinter, which is the same fallback the
-    settings and progress windows already use there.
+    settings and progress windows already use there. Where tkinter is missing
+    or too old to draw, macOS asks through its own system dialogs instead, so
+    the menu entry does something on every Mac.
     """
+    order = ["gtk", "tk"]
+    if sys.platform == "darwin":
+        order.append("system")
     last = None
-    for toolkit in ("gtk", "tk"):
+    for toolkit in order:
         try:
             if toolkit == "gtk":
                 return _try_gtk("compress", files)
+            if toolkit == "system":
+                return _try_system_dialogs(files)
             return _try_tk("compress", files)
         except UINotAvailable as e:
             last = e

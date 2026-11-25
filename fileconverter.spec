@@ -94,6 +94,7 @@ a = Analysis(
         'fileconverter.ui.settings_window_tk',
         'fileconverter.ui.compress_window',
         'fileconverter.ui.compress_window_tk',
+        'fileconverter.ui.compress_window_osa',
         'fileconverter.integration',
         'fileconverter.integration.install',
         'fileconverter.integration.nautilus_extension',

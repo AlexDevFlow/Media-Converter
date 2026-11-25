@@ -262,10 +262,12 @@ class CompressWindow:
 
         try:
             presets = self._presets_for(todo, target)
-        except ValueError as e:
+            spawn_conversion(presets, [f["path"] for f in todo])
+        except (ValueError, OSError) as e:
+            # OSError: the batch travels on one command line, and a few
+            # hundred files are more than the system accepts on one.
             messagebox.showerror(_("Cannot compress"), str(e))
             return
-        spawn_conversion(presets, [f["path"] for f in todo])
         self.root.destroy()
 
 

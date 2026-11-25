@@ -109,6 +109,11 @@ class ProgressWindow(Gtk.ApplicationWindow):
         self._auto_close_id = None
         self._auto_close_seconds = settings.exit_delay_seconds
         self._closing = False
+        self._kept_open = False
+        # Closing the window stops the work, as it does in the tkinter and
+        # macOS windows. Without this the window went away and the batch kept
+        # converting behind it, with nothing left to cancel it from.
+        self.connect("close-request", self._on_close_request)
 
         # Header
         header = Gtk.HeaderBar()
@@ -176,7 +181,8 @@ class ProgressWindow(Gtk.ApplicationWindow):
 
         # Check if all jobs are done
         all_done = all(j.state in (ConversionState.DONE, ConversionState.FAILED) for j in self.jobs)
-        if all_done and self._auto_close_id is None and self.settings.exit_when_done:
+        if (all_done and self._auto_close_id is None and not self._kept_open
+                and self.settings.exit_when_done):
             self._start_auto_close()
 
         return True
@@ -211,10 +217,24 @@ class ProgressWindow(Gtk.ApplicationWindow):
             _("{status} — closing in {seconds}s").format(
                 status=status, seconds=self._auto_close_seconds))
 
+    def _on_close_request(self, *_args) -> bool:
+        for job in self.jobs:
+            if job.state in (ConversionState.READY, ConversionState.IN_PROGRESS,
+                             ConversionState.UNKNOWN):
+                job.request_cancel()
+        # Stops the 200 ms poll too: the cancelled jobs all end as failed,
+        # which it would read as "finished" and start a countdown to close a
+        # window that is already gone.
+        self._closing = True
+        return False        # let the window close
+
     def _cancel_auto_close(self, _btn=None) -> None:
         if self._auto_close_id is not None:
             GLib.source_remove(self._auto_close_id)
             self._auto_close_id = None
+        # Sticky: without this the next 200 ms poll sees all-done again and
+        # restarts the countdown, so "Keep open" only reset the timer once.
+        self._kept_open = True
         self.cancel_close_btn.set_visible(False)
         self.auto_close_label.set_label(self._summary_status())
 

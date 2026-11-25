@@ -14,7 +14,7 @@ import os
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import Gio, Gtk  # noqa: E402
 
 from fileconverter.compress import (  # noqa: E402
     LEVELS, build_preset, plan_for_target_size, probe_files, spawn_conversion,
@@ -207,10 +207,21 @@ class CompressWindow(Gtk.ApplicationWindow):
     # ── Go ──
 
     def _error(self, message: str) -> None:
-        dialog = Gtk.AlertDialog()
-        dialog.set_message(_("Cannot compress"))
-        dialog.set_detail(message)
-        dialog.show(self)
+        # Gtk.AlertDialog arrived in GTK 4.10. Ubuntu 22.04 and Debian 12 ship
+        # older, and there every error raised AttributeError inside the
+        # handler: the button did nothing and nothing said why.
+        if hasattr(Gtk, "AlertDialog"):
+            dialog = Gtk.AlertDialog()
+            dialog.set_message(_("Cannot compress"))
+            dialog.set_detail(message)
+            dialog.show(self)
+            return
+        dialog = Gtk.MessageDialog(
+            transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.CLOSE, text=_("Cannot compress"),
+            secondary_text=message)
+        dialog.connect("response", lambda d, _r: d.destroy())
+        dialog.present()
 
     def _presets_for(self, files: list[dict], target_mb) -> list:
         """One preset per file.
@@ -244,17 +255,24 @@ class CompressWindow(Gtk.ApplicationWindow):
 
         try:
             presets = self._presets_for(todo, target)
-        except ValueError as e:
+            spawn_conversion(presets, [f["path"] for f in todo])
+        except (ValueError, OSError) as e:
+            # OSError: the batch travels on one command line, and a few
+            # hundred files are more than the system accepts on one.
             self._error(str(e))
             return
-        spawn_conversion(presets, [f["path"] for f in todo])
         self.close()
 
 
 def run_compress(files: list) -> None:
     probed = probe_files([os.path.abspath(f) for f in files])
 
-    app = Gtk.Application(application_id="io.github.alexdevflow.fileconverter.compress")
+    # NON_UNIQUE, like the progress window: a second "Compress…" while one
+    # dialog is open would otherwise be forwarded to the first process, which
+    # opens another window for the files it was started with.
+    app = Gtk.Application(
+        application_id="io.github.alexdevflow.fileconverter.compress",
+        flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def on_activate(a):
         CompressWindow(a, probed).present()

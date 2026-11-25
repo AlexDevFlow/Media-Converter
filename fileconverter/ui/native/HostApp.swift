@@ -54,20 +54,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let items = comps?.queryItems ?? []
             guard let preset = items.first(where: { $0.name == "preset" })?.value,
                   !preset.isEmpty else { return }
-            let files = items.filter { $0.name == "f" }.compactMap { $0.value }
+            let files = Self.paths(items)
             guard !files.isEmpty else { return }
-            spawn([launcher, "--conversion-preset", preset] + files)
+            spawn([launcher, "--conversion-preset=" + preset, "--"] + files)
         case "compress":
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            let files = (comps?.queryItems ?? [])
-                .filter { $0.name == "f" }.compactMap { $0.value }
+            let files = Self.paths(comps?.queryItems ?? [])
             guard !files.isEmpty else { return }
-            spawn([launcher, "--compress"] + files)
+            spawn([launcher, "--compress", "--"] + files)
         case "settings":
             spawn([launcher, "--settings"])
         default:
             break
         }
+    }
+
+    /// The files a URL names: absolute paths only.
+    ///
+    /// Anything can open a fileconverter:// URL, a web page included, and what
+    /// it carries used to be passed to the command line as it came. A "file"
+    /// called --export-presets followed by one called ~/.zshrc overwrote that
+    /// file with a list of presets; --uninstall removed the app. A real file
+    /// from Finder is always an absolute path, so that is all that is let
+    /// through, and callers put "--" in front so nothing after it can be read
+    /// as an option whatever it is called.
+    private static func paths(_ items: [URLQueryItem]) -> [String] {
+        items.filter { $0.name == "f" }
+            .compactMap { $0.value }
+            .filter { $0.hasPrefix("/") }
     }
 
     private func spawn(_ argv: [String]) {
