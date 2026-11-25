@@ -1238,3 +1238,22 @@ def test_cancel_stops_an_encoder_that_has_gone_quiet(tmp_path, sample_video):
     assert not worker.is_alive(), "cancel did not reach the silent process"
     assert time.time() - started < 20
     assert job.state == ConversionState.FAILED
+
+
+def test_an_ffprobe_that_cannot_report_rotation_still_reports_the_size(monkeypatch, tall_video):
+    """No answer at all would quietly turn "Scale 720p" into "do not scale"."""
+    real = subprocess.run
+    asked = []
+
+    def run(cmd, *args, **kwargs):
+        if "ffprobe" in os.path.basename(cmd[0]) and "-show_entries" in cmd:
+            entries = cmd[cmd.index("-show_entries") + 1]
+            asked.append(entries)
+            if "side_data" in entries:
+                return subprocess.CompletedProcess(cmd, 1, "", "No match for section")
+        return real(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(ff.subprocess, "run", run)
+    assert ff.probe_video_geometry(tall_video) == (1920, 1440, 0)
+    assert asked == ["stream=width,height:stream_tags=rotate:stream_side_data=rotation",
+                     "stream=width,height"]

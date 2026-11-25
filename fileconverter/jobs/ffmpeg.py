@@ -371,22 +371,28 @@ def probe_video_geometry(path: str):
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:
         return None
-    try:
-        out = subprocess.run(
-            [ffprobe, "-v", "error", "-select_streams", "v:0",
-             "-show_entries",
-             "stream=width,height:stream_tags=rotate:stream_side_data=rotation",
-             "-of", "json", path],
-            capture_output=True, text=True, timeout=30, env=system_env(),
-        )
-        if out.returncode != 0:
-            return None
-        stream = json.loads(out.stdout)["streams"][0]
-        w, h = int(stream["width"]), int(stream["height"])
-        if w <= 0 or h <= 0:
-            return None
-    except (subprocess.SubprocessError, OSError, ValueError, KeyError,
-            IndexError, TypeError):
+    stream = None
+    # Asked twice at most. The second question leaves the rotation out: an
+    # ffprobe that does not know one of those fields answers nothing at all,
+    # and a size without a rotation is still better than no size, which
+    # would quietly turn "Scale 720p" into "do not scale".
+    for entries in ("stream=width,height:stream_tags=rotate:stream_side_data=rotation",
+                    "stream=width,height"):
+        try:
+            out = subprocess.run(
+                [ffprobe, "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", entries, "-of", "json", path],
+                capture_output=True, text=True, timeout=30, env=system_env(),
+            )
+            if out.returncode != 0:
+                continue
+            stream = json.loads(out.stdout)["streams"][0]
+            w, h = int(stream["width"]), int(stream["height"])
+            break
+        except (subprocess.SubprocessError, OSError, ValueError, KeyError,
+                IndexError, TypeError):
+            stream = None
+    if stream is None or w <= 0 or h <= 0:
         return None
 
     # Two places, because ffmpeg moved it: builds before 5.0 report a `rotate`
