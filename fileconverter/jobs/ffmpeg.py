@@ -1404,9 +1404,10 @@ class FFmpegJob(ConversionJob):
         if proc.returncode != 0 and not self.cancel_requested:
             # Before the friendly wording: _run_sized recognises this failure
             # by its own words, and a translation of it would hide it.
-            for line in last_lines:
-                if any(marker in line for marker in _TWO_PASS_GAVE_UP):
-                    raise RuntimeError(f"ffmpeg error: {line.strip()}")
+            if "-pass" in p.arguments:
+                for line in last_lines:
+                    if any(marker in line for marker in _TWO_PASS_GAVE_UP):
+                        raise RuntimeError(f"ffmpeg error: {line.strip()}")
             friendly = self._friendly_error()
             if friendly:
                 raise RuntimeError(friendly)
