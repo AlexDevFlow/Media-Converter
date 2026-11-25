@@ -83,10 +83,16 @@ def test_lower_priority_is_a_no_op_when_unset(monkeypatch):
 
 
 def test_lower_priority_actually_nices_the_process(monkeypatch):
+    # Children start at the niceness of whatever ran the suite, which is not
+    # always 0: an SSH session or a CI runner can itself be niced, and a
+    # process may only ever be made nicer, never less.
+    baseline = os.getpriority(os.PRIO_PROCESS, 0)
+    if baseline >= 7:
+        pytest.skip(f"the suite itself runs at niceness {baseline}")
     monkeypatch.setattr(proc, "configured_niceness", lambda: 7)
     p = _sleeper()
     try:
-        assert _niceness_of(p.pid) == 0
+        assert _niceness_of(p.pid) == baseline
         proc.lower_priority(p)
         assert _niceness_of(p.pid) == 7
     finally:

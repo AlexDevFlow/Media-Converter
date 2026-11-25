@@ -15,7 +15,7 @@ If you find this useful, you can [buy me a coffee](https://paypal.me/alextrysh).
 
 ```bash
 tar -xzf fileconverter-v*-linux-x86_64.tar.gz
-cd fileconverter-v*
+cd fileconverter-v*/
 ./install.sh
 ```
 
@@ -219,6 +219,9 @@ fileconverter --conversion-preset "To Mp3" *.wav
 # Use a file list
 fileconverter --conversion-preset "To Jpg" --input-files list.txt
 
+# No window: print the results, exit non-zero if anything failed
+fileconverter --no-gui --conversion-preset "To Mp3" *.wav
+
 # Open settings
 fileconverter --settings
 
@@ -329,6 +332,12 @@ plus a **More presets...** entry that opens the picker.
 
 All presets are customizable in the settings window or directly in `~/.config/fileconverter/settings.yaml`. When upgrading from an older version, missing default presets are added automatically on next launch (your customisations are preserved).
 
+`--no-gui` (or `FILECONVERTER_NO_GUI=1` in the environment) converts without
+opening the progress window. Each finished file is printed as
+`Done: name → path`, each failure as `FAILED: name` with the reason on stderr,
+and the exit code is 1 if any file failed. Use it in scripts, cron jobs and
+over SSH.
+
 ## Compressing
 
 Two ways in, for two different questions.
@@ -358,6 +367,21 @@ A target size uses two-pass encoding, which is why it takes roughly twice as
 long as the quality levels. It stays on the software encoder even with GPU
 acceleration turned on: NVENC and VideoToolbox rate control is tuned for
 latency rather than for landing on a size.
+
+The result is weighed, not assumed. If the file comes out over the size you
+asked for, it is encoded again at a lower bitrate until it fits. If it cannot
+fit at its resolution, the conversion says so, tells you the smallest size it
+reached and keeps that file, instead of reporting a success you find out about
+when the upload is refused.
+
+The quality levels never hand back a bigger file. If a file is already smaller
+than the level would make it (a JPEG saved at low quality, a video already
+squeezed hard), it is left as it is and the conversion says why.
+
+On a Mac without a working tkinter (Apple's own Python ships a Tk that opens
+blank windows, and Homebrew's Python has none unless `python-tk` is
+installed), Compress (custom)... asks through two plain system dialogs: how
+hard to compress, and for a target size how many megabytes.
 
 Lossless and uncompressed formats (wav, aiff, flac, bmp, tga) are deliberately
 not offered — re-encoding PCM as PCM saves nothing.
@@ -432,7 +456,7 @@ Default template is `(p)(f)` (same folder, same name, new extension). If the out
 
 The UI ships catalogues for 29 languages. On first launch it picks your system language automatically; you can override it from **Settings → Language** (the setting is saved in `~/.config/fileconverter/settings.yaml` and the window rebuilds instantly in the new language).
 
-Coverage varies as of v1.5.0: Italian and English are complete, the other 27 are around 58% and fall back to English for the rest — mostly the compression dialog, which is new. Contributions very welcome.
+Coverage varies as of v1.5.0: Italian and English are complete, the other 28 are around 58% and fall back to English for the rest — mostly the compression dialog, which is new. Contributions very welcome.
 
 Shipped locales: Arabic, Chinese (Simplified & Traditional), Czech, Dutch, English, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Persian, Polish, Portuguese (Brazil & Portugal), Romanian, Russian, Serbian (Cyrillic & Latin), Spanish, Swedish, Thai, Turkish, Ukrainian, Vietnamese.
 

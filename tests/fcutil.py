@@ -22,7 +22,26 @@ from fileconverter.presets import ConversionPreset
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
 HAS_FFPROBE = shutil.which("ffprobe") is not None
-HAS_LIBREOFFICE = (shutil.which("libreoffice") or shutil.which("soffice")) is not None
+
+
+def _libreoffice_runs() -> bool:
+    """Whether LibreOffice is installed and actually starts.
+
+    Being on PATH is not enough: Homebrew leaves its `soffice` wrapper behind
+    when the app it points at is removed, and every document test then fails
+    on "No such file or directory" instead of skipping.
+    """
+    exe = shutil.which("libreoffice") or shutil.which("soffice")
+    if not exe:
+        return False
+    try:
+        return subprocess.run([exe, "--version"], capture_output=True,
+                              timeout=60).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+HAS_LIBREOFFICE = _libreoffice_runs()
 HAS_IMAGEMAGICK = (shutil.which("magick") or shutil.which("convert")) is not None
 HAS_IDENTIFY = (shutil.which("identify") or shutil.which("magick")) is not None
 
