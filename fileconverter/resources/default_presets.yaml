@@ -1097,6 +1097,7 @@ presets:
     input_post_action: none
     output_template: "(p)(f)"
     settings:
+      must_be_smaller: true
       enable_audio: true
       video_quality: 27
       video_encoding_speed: medium
@@ -1113,6 +1114,7 @@ presets:
     input_post_action: none
     output_template: "(p)(f)"
     settings:
+      must_be_smaller: true
       enable_audio: true
       video_quality: 23
       video_encoding_speed: medium
@@ -1129,6 +1131,7 @@ presets:
     input_post_action: none
     output_template: "(p)(f)"
     settings:
+      must_be_smaller: true
       enable_audio: true
       video_quality: 19
       video_encoding_speed: medium

@@ -14,6 +14,113 @@ from fileconverter.presets import ConversionPreset
 
 BASE_DPI_FOR_PDF = 200
 
+# Formats that can hold more than one picture: frames, layers, pages or sizes.
+# Read into a format that holds one, ImageMagick writes name-0.png, name-1.png
+# and so on, and nothing at the name it was given.
+_MULTI_FRAME_INPUTS = {"gif", "webp", "apng", "tif", "tiff", "psd", "psb",
+                       "ico", "cur", "heic", "heif", "avif", "mng", "xcf",
+                       "dcm", "djvu"}
+_MULTI_FRAME_OUTPUTS = {"gif", "webp", "avif", "tif", "tiff", "pdf", "ico",
+                        "psd", "mng", "apng"}
+
+
+class _WritablePath:
+    """A name ImageMagick can be given to write to, when the real one is not.
+
+    ImageMagick expands printf-style sequences in the name it writes: a file
+    called "100%done.png" came out as "1000one.jpg" while the job reported the
+    name it had asked for. Escaping is not an answer: doubling the percent
+    sign works on ImageMagick 7.1.2 and is written out literally by 6.9, which
+    is what Debian and Ubuntu ship. So a path with a percent sign in it is
+    written under a plain temporary name and moved into place afterwards.
+    """
+
+    def __init__(self, path: str):
+        self.final = path
+        self._tmpdir = None
+        self.path = path
+        if "%" in path:
+            self._tmpdir = tempfile.mkdtemp(prefix="fileconverter-")
+            self.path = os.path.join(
+                self._tmpdir, "out" + os.path.splitext(path)[1])
+
+    def __enter__(self) -> str:
+        return self.path
+
+    def __exit__(self, exc_type, *_rest) -> None:
+        if not self._tmpdir:
+            return
+        try:
+            if exc_type is None and os.path.exists(self.path):
+                shutil.move(self.path, self.final)
+        finally:
+            shutil.rmtree(self._tmpdir, ignore_errors=True)
+
+
+def _pages_from_ghostscript(path: str):
+    gs = shutil.which("gs")
+    if not gs:
+        return None
+    # The path travels as a parameter, never inside the PostScript: a file
+    # name with a parenthesis or a backslash in it would otherwise end the
+    # string early and run whatever came after it. --permit-file-read keeps
+    # Ghostscript's sandbox on and opens it for this one file only.
+    result = subprocess.run(
+        [gs, "-q", "-dNODISPLAY", "-dBATCH", f"--permit-file-read={path}",
+         f"-sFCInput={path}",
+         "-c", "FCInput (r) file runpdfbegin pdfpagecount = quit"],
+        capture_output=True, text=True, timeout=30, env=system_env(),
+    )
+    if result.returncode != 0:
+        return None
+    return int(result.stdout.strip().splitlines()[-1])
+
+
+def _pages_from_pdfinfo(path: str):
+    pdfinfo = shutil.which("pdfinfo")
+    if not pdfinfo:
+        return None
+    result = subprocess.run([pdfinfo, path], capture_output=True, text=True,
+                            timeout=30, env=system_env())
+    for line in result.stdout.splitlines():
+        if line.startswith("Pages:"):
+            return int(line.split(":", 1)[1])
+    return None
+
+
+def _pages_from_identify(path: str, convert_cmd: str):
+    if os.path.basename(convert_cmd).startswith("magick"):
+        cmd = [convert_cmd, "identify"]
+    else:
+        cmd = [shutil.which("identify") or "identify"]
+    result = subprocess.run(cmd + [path], capture_output=True, text=True,
+                            timeout=30, env=system_env())
+    return result.stdout.count("\n") or None
+
+
+def count_pdf_pages(path: str, convert_cmd: str) -> int:
+    """How many pages a PDF has. 1 when nothing can tell.
+
+    Ghostscript is asked first because it is the one that knows: ImageMagick
+    only ever reads a PDF through it. `identify` used to be the whole answer,
+    one line per page, until ImageMagick 7.1.2 started reading just the first
+    page of a PDF unless a page is named. It then reports one page for any
+    document, and a 40-page PDF became a single image with no error at all.
+    It stays as the last resort, for a machine with neither of the others:
+    besides undercounting on new builds, it rasterises every page to count
+    them, which on a long document outlasts the 30 seconds it is given.
+    """
+    for probe in (lambda: _pages_from_ghostscript(path),
+                  lambda: _pages_from_pdfinfo(path),
+                  lambda: _pages_from_identify(path, convert_cmd)):
+        try:
+            pages = probe() or 0
+        except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+            pages = 0
+        if pages > 0:
+            return pages
+    return 1
+
 # What `identify -format %m` should report per output type. ImageMagick
 # builds missing a write delegate can exit 0 while silently writing the
 # *input* format under the requested extension — validate instead of trusting.
@@ -76,24 +183,7 @@ class ImageMagickJob(ConversionJob):
     def _get_output_files_count(self) -> int:
         if not self.input_path.lower().endswith(".pdf"):
             return 1
-        # Count PDF pages using ImageMagick identify
-        try:
-            cmd_name = self._find_convert()
-            identify = cmd_name.replace("convert", "identify").replace("magick", "magick identify") if "magick" not in cmd_name else cmd_name
-            if "magick" in cmd_name:
-                result = subprocess.run(
-                    [cmd_name, "identify", self.input_path],
-                    capture_output=True, text=True, timeout=30, env=system_env(),
-                )
-            else:
-                identify_cmd = shutil.which("identify") or "identify"
-                result = subprocess.run(
-                    [identify_cmd, self.input_path],
-                    capture_output=True, text=True, timeout=30, env=system_env(),
-                )
-            return max(1, result.stdout.count("\n"))
-        except Exception:
-            return 1
+        return count_pdf_pages(self.input_path, self._find_convert())
 
     def _jp2_needs_ffmpeg(self) -> bool:
         return (self.output_type == "jp2"
@@ -135,6 +225,11 @@ class ImageMagickJob(ConversionJob):
             if self._convert_cmd.endswith("magick"):
                 args.append("convert")
             args += ["-density", str(dpi), f"{self.input_path}[{i}]"]
+            # The Rotate presets accept a PDF, and used to hand its pages back
+            # exactly as they were, reported Done.
+            rotation = self.preset.get_setting_float("image_rotation", 0)
+            if abs(rotation) >= 0.05:
+                args += ["-rotate", str(rotation)]
 
             if jp2_via_ffmpeg:
                 with tempfile.TemporaryDirectory(prefix="fileconverter-") as tmpdir:
@@ -147,8 +242,8 @@ class ImageMagickJob(ConversionJob):
                 if out_path.lower().endswith(".ico"):
                     args += ["-resize", "256x256>"]   # ICO caps at 256px
                 args += self._quality_args()
-                args += [out_path]
-                result = run_cancellable(args, self, timeout=300)
+                with _WritablePath(out_path) as writable:
+                    result = run_cancellable(args + [writable], self, timeout=300)
                 if result.returncode != 0:
                     raise RuntimeError(f"ImageMagick error: {result.stderr}")
 
@@ -164,6 +259,20 @@ class ImageMagickJob(ConversionJob):
         if result.returncode != 0:
             raise RuntimeError(f"ffmpeg error (JP2): {result.stderr[-400:]}")
 
+    def _frame_count(self, path: str) -> int:
+        """How many pictures the file holds; 0 when that cannot be told."""
+        if os.path.basename(self._convert_cmd).startswith("magick"):
+            cmd = [self._convert_cmd, "identify"]
+        else:
+            cmd = [shutil.which("identify") or "identify"]
+        try:
+            out = subprocess.run(cmd + ["-format", "%n\n", path],
+                                 capture_output=True, text=True, timeout=60,
+                                 env=system_env())
+            return int(out.stdout.strip().splitlines()[0])
+        except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+            return 0
+
     def _convert_image(self, input_path: str, output_path: str) -> None:
         """Convert a single image file."""
         args = [self._convert_cmd]
@@ -173,10 +282,20 @@ class ImageMagickJob(ConversionJob):
         # Animated inputs (gif) to a still format would otherwise explode into
         # out-0.png, out-1.png, ... and leave the expected output path empty —
         # take the first frame instead.
+        #
+        # Not only GIF: a layered PSD, an animated WebP, a multi-page TIFF and
+        # a multi-size ICO all do the same, and each was reported Done with
+        # nothing at the path the job named. [0] of a PSD is the flattened
+        # picture, which is the one meant.
         in_ext = os.path.splitext(input_path)[1].lower().lstrip(".")
         out_ext = os.path.splitext(output_path)[1].lower().lstrip(".")
-        if in_ext == "gif" and out_ext not in ("gif", "webp", "avif"):
+        if in_ext in _MULTI_FRAME_INPUTS and out_ext not in _MULTI_FRAME_OUTPUTS:
             args += [f"{input_path}[0]"]
+            # One picture out of several is a conversion, not a replacement:
+            # a preset that deletes or archives the original must leave a
+            # scan with more pages than the one that was kept.
+            if self._frame_count(input_path) != 1:
+                self._keep_original = True
         else:
             args += [input_path]
 
@@ -198,9 +317,8 @@ class ImageMagickJob(ConversionJob):
 
         # Quality and format-specific args
         args += self._quality_args()
-        args += [output_path]
-
-        result = run_cancellable(args, self, timeout=300)
+        with _WritablePath(output_path) as writable:
+            result = run_cancellable(args + [writable], self, timeout=300)
         if result.returncode != 0:
             raise RuntimeError(f"ImageMagick error: {result.stderr}")
         # The temp-PNG step of a JP2-via-ffmpeg conversion writes a PNG, not

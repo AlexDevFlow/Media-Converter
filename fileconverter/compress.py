@@ -95,6 +95,12 @@ def suggested_max_height(video_kbps: int, width: int, height: int,
     """
     if min(width, height, video_kbps) <= 0 or fps <= 0:
         return 0
+    # A portrait clip is measured by its short side, like everywhere else
+    # (see FFmpegJob._scale_to_height): "720p" of a phone video is 720x1280.
+    # Without the swap the ladder is compared against the long side and the
+    # pixel count is that of a picture a quarter the size of the real one.
+    if height > width:
+        width, height = height, width
     affordable_pixels = video_kbps * 1000 / (_MIN_BPP * fps)
 
     # The source first. Without this the ladder happily "suggests" 480p for a
@@ -252,6 +258,9 @@ def build_preset(*, level: str = "balanced", target_mb: float | None = None,
     audio = default_audio if audio_kbps is None else max(0, int(audio_kbps))
 
     settings = {
+        # A compression that makes the file bigger has failed (see
+        # ConversionJob._check_result).
+        "must_be_smaller": True,
         "enable_audio": audio > 0,
         "video_quality": vq,
         "video_encoding_speed": "medium",
@@ -279,6 +288,10 @@ def build_preset(*, level: str = "balanced", target_mb: float | None = None,
             duration_s = probe_duration(input_path) or 0.0
         plan = plan_for_target_size(duration_s, target_mb, audio)
         settings["video_bitrate"] = plan.video_kbps
+        # The size itself, not only the bitrate worked out from it: the encoder
+        # treats a bitrate as a request, and the job needs the number the user
+        # actually asked for to check the result against (_hold_target_size).
+        settings["target_size_mb"] = float(target_mb)
         settings["audio_bitrate"] = plan.audio_kbps
         settings["enable_audio"] = plan.audio_kbps > 0
 

@@ -26,7 +26,10 @@ class GifJob(ConversionJob):
         ext = os.path.splitext(self.input_path)[1].lower().lstrip(".")
         is_image = ext in IMAGE_EXTENSIONS or ext in ANIMATED_IMAGE_EXTENSIONS
 
-        if is_image and ext != "png":
+        # A GIF goes straight to ffmpeg, like a PNG: the ImageMagick step
+        # exists to turn a still into something ffmpeg reads, and on an
+        # animated GIF it kept the first frame and threw the rest away.
+        if is_image and ext not in ("png", "gif"):
             # Step 1: Convert image to PNG via ImageMagick
             self.user_state = _("Preparing image...")
             self.progress = 0.1

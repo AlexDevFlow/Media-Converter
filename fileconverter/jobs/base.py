@@ -159,6 +159,7 @@ class ConversionJob:
                 self.error_message = _("Cancelled")
                 self._cleanup_outputs()
             else:
+                self._check_result()
                 self.progress = 1.0
                 self.state = ConversionState.DONE
                 self.user_state = _("Done")
@@ -179,7 +180,14 @@ class ConversionJob:
             self.state = ConversionState.FAILED
             self.error_message = str(e)
             self.user_state = _("Failed")
-            self._cleanup_outputs()
+            if getattr(e, "keep_output", False):
+                # The job says its output is worth more than nothing (see
+                # OverTargetSize). It is on disk and complete, so only the
+                # in-memory claims go, as they do after a success.
+                for p in self.output_paths:
+                    release_path(p)
+            else:
+                self._cleanup_outputs()
 
     def _get_output_files_count(self) -> int:
         return 1
@@ -204,6 +212,42 @@ class ConversionJob:
                 return False
         return True
 
+    def _is_pure_compression(self) -> bool:
+        """Whether a smaller file is the only thing this preset is for.
+
+        Said by the preset, with `must_be_smaller`, and never guessed from
+        its output type: "same as input" is also how someone removes the
+        audio from a clip or turns a mono recording into stereo, and neither
+        of those is wrong for coming out the same size or larger.
+        """
+        return (len(self.output_paths) == 1
+                and self.preset.get_setting_bool("must_be_smaller", False))
+
+    def _check_result(self) -> None:
+        """Refuse to call a conversion done when it plainly is not.
+
+        Two cases a backend's exit code does not cover. The tool said it
+        succeeded and the file is not there: ImageMagick, given a name it
+        rewrote or an input it split into several. And a compression that
+        made the file bigger: a JPEG already saved at low quality, a video
+        already squeezed harder than the level asks. Handing back
+        "photo (2).jpg", larger than the original, under the word Done is the
+        opposite of what was asked for.
+        """
+        if not self._outputs_are_real():
+            raise RuntimeError(
+                "the converter reported success but wrote no file")
+        if self._is_pure_compression():
+            try:
+                before = os.path.getsize(self.input_path)
+                after = os.path.getsize(self.output_path)
+            except OSError:
+                return
+            if after >= before:
+                raise RuntimeError(
+                    "this file is already smaller than this setting would "
+                    "make it, so it was left as it is")
+
     def _post_conversion(self) -> None:
         """Handle post-conversion actions (archive/delete original)."""
         # NEVER touch the input unless the conversion really produced
@@ -224,6 +268,11 @@ class ConversionJob:
             stat = None
 
         action = self.preset.input_post_action
+        # A job can say the original is still the only complete copy: frames
+        # or pages that were left out, an input that could only be read in
+        # part. The conversion stands, the original stays.
+        if getattr(self, "_keep_original", False):
+            action = "none"
         if action == "delete":
             try:
                 os.remove(self.input_path)

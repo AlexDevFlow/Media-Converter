@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import glob
+import json
 import os
 import re
 import shlex
@@ -228,6 +229,17 @@ _FRIENDLY_ERRORS = [
     ("Permission denied", "no permission to write the output file"),
 ]
 
+# For MP3 and FLAC output: pass embedded cover art through untouched. Left to
+# itself ffmpeg re-encodes the picture as PNG, so a 160 KB JPEG cover became a
+# 260 KB one and "compressing" a tagged MP3 made it bigger. A real video track
+# is not a cover and is still dropped: neither container can hold one.
+_KEEP_COVER_ART = ["-c:v", "copy"]
+
+# Channel layouts libopus can encode. Anything else is refused outright
+# ("Invalid channel layout 5.1(side)"), and 5.1(side) is what AC-3 and most
+# film soundtracks carry. Listing them lets ffmpeg remap to the nearest.
+_OPUS_LAYOUTS = "aformat=channel_layouts=mono|stereo|3.0|quad|5.0|5.1|6.1|7.1"
+
 # Output types that carry no video, used to word the message above.
 _AUDIO_ONLY_OUTPUTS = {"aac", "ac3", "aiff", "flac", "m4a", "mp3", "ogg",
                        "opus", "wav", "wma"}
@@ -346,24 +358,77 @@ def probe_bitrate(path: str):
         return None
 
 
-def probe_video_dims(path: str):
-    """(width, height) of the first video stream, or None when unreadable."""
+def probe_video_geometry(path: str):
+    """(stored_width, stored_height, rotation) of the first video stream.
+
+    `rotation` is the display rotation in degrees, normalised to 0..359, and 0
+    when the file carries none. A phone held upright records 1920x1080 frames
+    and a flag saying "show this turned 90 degrees": the stored size alone
+    describes a landscape picture nobody ever sees.
+
+    Returns None when the file can't be read.
+    """
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:
         return None
     try:
         out = subprocess.run(
             [ffprobe, "-v", "error", "-select_streams", "v:0",
-             "-show_entries", "stream=width,height", "-of", "csv=p=0", path],
+             "-show_entries",
+             "stream=width,height:stream_tags=rotate:stream_side_data=rotation",
+             "-of", "json", path],
             capture_output=True, text=True, timeout=30, env=system_env(),
         )
         if out.returncode != 0:
             return None
-        w, h = out.stdout.strip().splitlines()[0].split(",")[:2]
-        w, h = int(w), int(h)
-        return (w, h) if w > 0 and h > 0 else None
-    except (subprocess.SubprocessError, OSError, ValueError, IndexError):
+        stream = json.loads(out.stdout)["streams"][0]
+        w, h = int(stream["width"]), int(stream["height"])
+        if w <= 0 or h <= 0:
+            return None
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError,
+            IndexError, TypeError):
         return None
+
+    # Two places, because ffmpeg moved it: builds before 5.0 report a `rotate`
+    # tag, newer ones a display matrix in the side data. The sign differs
+    # between them, which does not matter for what this is used for (whether
+    # the picture is turned on its side, and whether it is turned at all).
+    rotation = 0.0
+    try:
+        for side in stream.get("side_data_list") or []:
+            if "rotation" in side:
+                rotation = float(side["rotation"])
+                break
+        else:
+            rotation = float((stream.get("tags") or {}).get("rotate", 0))
+    except (ValueError, TypeError, AttributeError):
+        rotation = 0.0
+    return (w, h, int(round(rotation)) % 360)
+
+
+def probe_video_dims(path: str):
+    """(width, height) of the first video stream as a player shows it.
+
+    Not the stored size: ffmpeg applies a file's rotation flag before any
+    filter runs, so the frames a `scale=` receives are already upright, and a
+    width and height worked out from the stored 1920x1080 of a portrait phone
+    clip squash it into a landscape rectangle.
+
+    None when unreadable.
+    """
+    geometry = probe_video_geometry(path)
+    if not geometry:
+        return None
+    w, h, rotation = geometry
+    if rotation in (90, 270):
+        w, h = h, w
+    return (w, h)
+
+
+def probe_rotation(path: str) -> int:
+    """The file's display rotation in degrees (0 when none, or unreadable)."""
+    geometry = probe_video_geometry(path)
+    return geometry[2] if geometry else 0
 
 
 def _atempo_chain(factor: float) -> list[str]:
@@ -426,6 +491,43 @@ def _kill_group(proc) -> None:
             pass
 
 
+# How many times a target-size encode is redone at a lower bitrate when the
+# result is still over the size asked for, and the rate below which lowering
+# it further changes nothing (the encoder is already at its coarsest).
+_SIZE_CORRECTIONS = 3
+_SIZE_CORRECTION_FLOOR_KBPS = 16
+
+# What x264 and x265 say when a two-pass encode cannot meet its bitrate at any
+# quantiser: the footage needs more bits than the budget holds, even at the
+# coarsest setting. Seen on grain, confetti and noise at small targets.
+_TWO_PASS_GAVE_UP = ("2pass curve failed to converge", "Error while opening enc")
+
+
+class OverTargetSize(RuntimeError):
+    """The encode finished, but the file is larger than the size asked for.
+
+    Reported as a failure, because it is one: the size was the point. The file
+    is kept all the same (`keep_output`). It is the closest the encoder gets,
+    it may have taken an hour, and deleting it would leave the user with less
+    than they had.
+    """
+    keep_output = True
+
+
+def _with_bitrate(arguments: list[str], kbps: int) -> list[str]:
+    """The same arguments at another video bitrate, the cap included."""
+    out = list(arguments)
+    for flag, value in (("-b:v", kbps), ("-maxrate", kbps), ("-bufsize", 2 * kbps)):
+        if flag in out:
+            out[out.index(flag) + 1] = f"{value}k"
+    return out
+
+
+# A tag as ffmpeg prints it while describing the input: indented, a key, a
+# colon. "    title           : Trial and Error" is a song, not a failure.
+_METADATA_LINE_RE = re.compile(r"^\s{2,}[\w .-]+\s*: ")
+
+
 @dataclass
 class _FFmpegPass:
     name: str
@@ -444,6 +546,19 @@ class FFmpegJob(ConversionJob):
         self._duration_seconds: float = 0.0
         self._hw_accel: str = hw_accel  # off | nvenc | vaapi | videotoolbox
         self._tmpdir: str | None = None  # per-job scratch (GIF palette)
+
+    def request_cancel(self) -> None:
+        """Cancel, and stop the encoder now rather than at its next line.
+
+        The loop that reads ffmpeg's output notices a cancel when a line
+        arrives, which is twice a second while it encodes and never when it
+        has hung. An encoder that stopped talking could not be cancelled at
+        all: the window closed and the process stayed.
+        """
+        super().request_cancel()
+        proc = getattr(self, "_proc", None)
+        if proc is not None and proc.poll() is None:
+            _kill_group(proc)
 
     @staticmethod
     def _find_ffmpeg() -> str:
@@ -562,8 +677,13 @@ class FFmpegJob(ConversionJob):
             parts += _atempo_chain(tempo)
         return parts
 
-    def _audio_filter_args(self) -> list[str]:
-        chain = self._audio_filters()
+    def _audio_filter_args(self, last: str = "") -> list[str]:
+        """The audio filter chain as arguments. `last` is appended to it.
+
+        One chain, because ffmpeg takes one: a second -filter:a replaces the
+        first instead of joining it.
+        """
+        chain = self._audio_filters() + ([last] if last else [])
         return ["-filter:a", ",".join(chain)] if chain else []
 
     # --- Vorbis audio with build-dependent fallbacks ---
@@ -579,7 +699,8 @@ class FFmpegJob(ConversionJob):
             q = _find_closest(_OGG_VBR_MAP, bitrate)
             return ["-c:a", "libvorbis", "-qscale:a", str(q)]
         if allow_opus and "libopus" in encoders:
-            return ["-c:a", "libopus", "-b:a", f"{bitrate}k"]
+            return ["-c:a", "libopus", "-b:a", f"{bitrate}k",
+                    "-filter:a", _OPUS_LAYOUTS]
         return ["-c:a", "vorbis", "-strict", "-2", "-ac", "2", "-b:a", f"{bitrate}k"]
 
     def _scale_factor(self) -> float:
@@ -600,6 +721,10 @@ class FFmpegJob(ConversionJob):
 
         - The width follows the source's aspect ratio. A fixed 1280x720 stretches
           anything that isn't 16:9 (4:3 footage, phone video) into distortion.
+        - On a portrait clip the number names the short side, which there is
+          the width: 720p of a 1080x1920 phone video is 720x1280, as every
+          phone and every site that plays it calls it. Taking it as the height
+          gives 406x720, a quarter of the picture the name promises.
         - A source already at or below the target is left alone. Upscaling 480p
           to 720p invents no detail and only costs bitrate.
         - The dimensions are worked out here, from a probe, instead of handed to
@@ -618,12 +743,29 @@ class FFmpegJob(ConversionJob):
         if not dims:
             return None
         src_w, src_h = dims
-        if src_h <= target:
+        if min(src_w, src_h) <= target:
             return None
-        h = target - (target % 2)
-        w = int(round(src_w * h / src_h))
-        w -= w % 2
+        short = target - (target % 2)
+        if src_h <= src_w:
+            h = short
+            w = int(round(src_w * h / src_h))
+            w -= w % 2
+        else:
+            w = short
+            h = int(round(src_h * w / src_w))
+            h -= h % 2
         return (max(2, w), max(2, h))
+
+    def _needs_software_frames(self) -> bool:
+        """Whether the picture has to be turned, which only software can do.
+
+        True for a preset that rotates and for a source that carries a
+        rotation flag. Neither has a CUDA filter, so the frames must come off
+        the card before the filter chain rather than stay on it.
+        """
+        if self.preset.get_setting_float("video_rotation", 0) % 360 > 0.05:
+            return True
+        return probe_rotation(self.input_path) != 0
 
     # --- Video transform filter args ---
     def _transform_args(self, hw_mode: str = "off", pin_format: str | None = "yuv420p") -> str:
@@ -668,7 +810,10 @@ class FFmpegJob(ConversionJob):
             parts.append("transpose=2")
         elif rotation > 0.05:
             rad = f"{rotation}*PI/180"
-            parts.append(f"rotate={rad}:ow=rotw({rad}):oh=roth({rad})")
+            # Even sizes: a 33 degree turn gives an odd width, which H.264
+            # refuses with nothing better than "Error while opening encoder".
+            parts.append(f"rotate={rad}:ow=trunc(rotw({rad})/2)*2"
+                         f":oh=trunc(roth({rad})/2)*2")
 
         # For H.264/H.265 in MP4/MKV/MOV, force yuv420p for broad player
         # compatibility. NVENC/CUDA excluded: scale_cuda above already sets
@@ -709,6 +854,7 @@ class FFmpegJob(ConversionJob):
 
     def _build_flac(self, base: list[str]) -> None:
         args = base + ["-i", self.input_path, "-compression_level", "12"]
+        args += _KEEP_COVER_ART
         args += self._channel_args() + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
@@ -761,7 +907,10 @@ class FFmpegJob(ConversionJob):
             parts.append("transpose=2")
         elif abs(rotation) > 0.05:
             rad = f"{rotation}*PI/180"
-            parts.append(f"rotate={rad}:ow=rotw({rad}):oh=roth({rad})")
+            # Even sizes: a 33 degree turn gives an odd width, which H.264
+            # refuses with nothing better than "Error while opening encoder".
+            parts.append(f"rotate={rad}:ow=trunc(rotw({rad})/2)*2"
+                         f":oh=trunc(roth({rad})/2)*2")
         vf = ["-vf", ",".join(parts)] if parts else []
 
         args = base + ["-i", self.input_path] + vf + [
@@ -800,7 +949,10 @@ class FFmpegJob(ConversionJob):
         bitrate = self.preset.get_setting_int("audio_bitrate", 160)
         args = base + ["-i", self.input_path, "-vn",
                        "-c:a", "wmav2", "-b:a", f"{bitrate}k"]
-        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
+        # WMA v2 is mono or stereo and nothing else: a surround source fails
+        # with "too many channels" unless it is mixed down.
+        channels = self._channel_args() or ["-ac", "2"]
+        args += channels + self._audio_filter_args() + [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_ac3(self, base: list[str]) -> None:
@@ -815,7 +967,8 @@ class FFmpegJob(ConversionJob):
         bitrate = self.preset.get_setting_int("audio_bitrate", 128)
         args = base + ["-i", self.input_path, "-vn",
                        "-c:a", "libopus", "-b:a", f"{bitrate}k"]
-        args += self._channel_args() + self._audio_filter_args() + [self.output_path]
+        args += self._channel_args() + self._audio_filter_args(_OPUS_LAYOUTS)
+        args += [self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
     def _build_mp3(self, base: list[str]) -> None:
@@ -826,8 +979,8 @@ class FFmpegJob(ConversionJob):
         else:
             q = _find_closest(_MP3_VBR_MAP, bitrate)
             enc = ["-codec:a", "libmp3lame", "-q:a", str(q)]
-        args = base + ["-i", self.input_path] + enc + self._channel_args()
-        args += self._audio_filter_args()
+        args = base + ["-i", self.input_path] + enc + _KEEP_COVER_ART
+        args += self._channel_args() + self._audio_filter_args()
         args += ["-id3v2_version", "3", "-write_id3v1", "1", self.output_path]
         self._passes.append(_FFmpegPass(_("Conversion"), args))
 
@@ -910,7 +1063,18 @@ class FFmpegJob(ConversionJob):
             codec_args = ["-c:v", nvenc_codec,
                           "-preset", nvenc_preset,
                           "-rc", "constqp", "-qp", str(crf)]
-            hw_input_args = ["-hwaccel", "cuda", "-hwaccel_output_format", "cuda"]
+            if self._needs_software_frames():
+                # Decode and filter in system memory, encode on the GPU. With
+                # the frames left on the card (-hwaccel_output_format cuda)
+                # nothing can turn them: ffmpeg's own handling of a phone
+                # clip's rotation flag is a software filter, so it is skipped
+                # and the flag is dropped with it, and the video comes out
+                # lying on its side. The encode is the expensive part and it
+                # still runs on NVENC.
+                transform = self._transform_args(hw_mode="off")
+                vf = ["-vf", transform] if transform else []
+            else:
+                hw_input_args = ["-hwaccel", "cuda", "-hwaccel_output_format", "cuda"]
 
         elif hw == "vaapi":
             # VAAPI (AMD/Intel on Linux) — Linux replacement for AMF
@@ -918,14 +1082,21 @@ class FFmpegJob(ConversionJob):
             codec_args = ["-c:v", vaapi_codec,
                           "-compression_level", str(compression),
                           "-qp", str(crf)]
-            hw_input_args = ["-vaapi_device", _vaapi_device(),
-                             "-hwaccel", "vaapi", "-hwaccel_output_format", "vaapi"]
-            # VAAPI needs hwupload in the filter chain
-            vaapi_filters = "format=nv12,hwupload"
-            if transform:
-                vf = ["-vf", f"{vaapi_filters},{transform}"]
-            else:
-                vf = ["-vf", vaapi_filters]
+            # Decode and filter in system memory, then hand the finished
+            # frames to the card: scale, rotate and format are software
+            # filters, so they come first and the upload comes last.
+            #
+            # It used to be the other way round, with the decoder told to
+            # produce hardware frames as well. `format=nv12` cannot take those
+            # and nothing after `hwupload` can run, so ffmpeg refused the
+            # graph ("Function not implemented") on every file. The software
+            # retry hid it: the result was right, the GPU was never used, and
+            # each conversion paid for one failed start. "Auto" picks VAAPI on
+            # any Intel or AMD machine, so that was most Linux laptops.
+            hw_input_args = ["-vaapi_device", _vaapi_device()]
+            software = self._transform_args(hw_mode="off", pin_format=None)
+            vf = ["-vf", ",".join(
+                part for part in (software, "format=nv12,hwupload") if part)]
 
         elif hw == "videotoolbox":
             # Apple VideoToolbox — macOS replacement for NVENC/VAAPI.
@@ -992,14 +1163,25 @@ class FFmpegJob(ConversionJob):
         common = ["-c:v", codec, "-preset", speed, "-b:v", f"{kbps}k",
                   "-passlogfile", logfile]
 
-        first = (base + ["-i", self.input_path] + common
-                 + ["-pass", "1", "-an", "-f", "null"] + vf + [os.devnull])
+        # The analysis pass goes through the same muxer as the real one, not
+        # through ffmpeg's `null` format, although nothing is kept either way.
+        # The muxer decides how frames are timed: on ffmpeg 6 (Ubuntu 24.04,
+        # Debian 13) MP4 and MOV are constant-rate and repeat a frame where
+        # `null` and Matroska do not, so the second pass met a frame the
+        # first had never counted. x264 then stopped with "Incomplete MB-tree
+        # stats file", or crashed, or hung: every target size for an MP4
+        # failed on those systems. -y because the muxers, unlike `null`,
+        # refuse to "overwrite" the null device.
+        muxer = {"mp4": "mp4", "mov": "mov", "mkv": "matroska"}.get(
+            self.output_type, "null")
+        first = (["-y", "-i", self.input_path] + common
+                 + ["-pass", "1", "-an", "-f", muxer] + vf + [os.devnull])
         self._passes.append(_FFmpegPass(_("Analyzing"), first))
 
         second = (base + ["-i", self.input_path] + common + ["-pass", "2"]
                   + tag + audio + vf + [self.output_path])
         self._passes.append(_FFmpegPass(_("Conversion"), second,
-                                        glob_to_delete=logfile + "*"))
+                                        glob_to_delete=glob.escape(logfile) + "*"))
 
     def _build_av1(self, base: list[str]) -> None:
         """AV1 via SVT-AV1 (software). Royalty-free, smaller than H.265."""
@@ -1092,6 +1274,11 @@ class FFmpegJob(ConversionJob):
     def _convert(self) -> None:
         try:
             self._run_passes()
+        except OverTargetSize:
+            # Not a hardware failure: target sizes are encoded in software
+            # whatever the setting, and running it all again would only
+            # delete the kept file and miss the size a second time.
+            raise
         except RuntimeError:
             if self._hw_accel != "off" and not self.cancel_requested:
                 # Hardware encoding failed — fall back to software and retry
@@ -1114,48 +1301,17 @@ class FFmpegJob(ConversionJob):
         files_to_clean = [p.file_to_delete for p in self._passes if p.file_to_delete]
         globs_to_clean = [p.glob_to_delete for p in self._passes if p.glob_to_delete]
         try:
-            for i, p in enumerate(self._passes):
+            passes = list(self._passes)
+            kbps = self.preset.get_setting_int("video_bitrate", 0)
+            sized = (kbps > 0 and len(passes) == 2
+                     and "-b:v" in passes[-1].arguments)
+            for p in (passes[:-1] if sized else passes):
                 if self.cancel_requested:
                     return
-                self.user_state = p.name
-                cmd = [ffmpeg] + p.arguments
-                # Own process group so cancel kills ffmpeg and any child it
-                # spawned, matching run_cancellable.
-                proc = subprocess.Popen(
-                    cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                    text=True, bufsize=1, env=system_env(),
-                    start_new_session=True,
-                )
-                lower_priority(proc)
-                last_lines = []
-                self._recent_lines = last_lines
-                try:
-                    for line in proc.stderr:
-                        if self.cancel_requested:
-                            _kill_group(proc)
-                            proc.wait()
-                            return
-                        last_lines.append(line.rstrip())
-                        if len(last_lines) > 10:
-                            last_lines.pop(0)
-                        self._parse_output(last_lines[-1])
-                    proc.wait()
-                except Exception:
-                    _kill_group(proc)
-                    proc.wait()
-                    raise
-                finally:
-                    # for-loop over proc.stderr can exit without closing it
-                    # (cancel path); reclaim the fd promptly instead of at GC.
-                    if proc.stderr and not proc.stderr.closed:
-                        proc.stderr.close()
-
-                if proc.returncode != 0 and not self.cancel_requested:
-                    friendly = self._friendly_error()
-                    if friendly:
-                        raise RuntimeError(friendly)
-                    err = "\n".join(last_lines)
-                    raise RuntimeError(f"ffmpeg exited with code {proc.returncode}: {err}")
+                self._run_pass(ffmpeg, p)
+            if sized and not self.cancel_requested:
+                final = self._run_sized(ffmpeg, passes[-1], kbps)
+                self._hold_target_size(ffmpeg, final, kbps)
         finally:
             # Expanded here, not up front: the pass-log files are written by
             # the run we are cleaning up after, so there is nothing to match
@@ -1170,6 +1326,145 @@ class FFmpegJob(ConversionJob):
                 shutil.rmtree(tmpdir, ignore_errors=True)
                 self._tmpdir = None
 
+    def _run_sized(self, ffmpeg: str, final: _FFmpegPass, kbps: int) -> _FFmpegPass:
+        """Run the pass that writes a bitrate-targeted file, at `kbps`.
+
+        Returns the pass in the form that worked, for any correction after it
+        to reuse. That is `final` itself unless two-pass rate control gave up,
+        which it does when it can tell in advance that the footage cannot fit
+        the bitrate ("2pass curve failed to converge"): the user then got that
+        sentence instead of a file. A single pass with a hard ceiling
+        (-maxrate, and the buffer that enforces it) has no such scruple. It
+        spends what it is allowed and lets the picture pay, which is the trade
+        the user asked for when they named a size.
+        """
+        try:
+            self._run_pass(ffmpeg, _FFmpegPass(
+                final.name, _with_bitrate(final.arguments, kbps)))
+            return final
+        except RuntimeError as e:
+            if (self.cancel_requested or "-pass" not in final.arguments
+                    or not any(m in str(e) for m in _TWO_PASS_GAVE_UP)):
+                raise
+        arguments = list(final.arguments)
+        for flag in ("-pass", "-passlogfile"):
+            i = arguments.index(flag)
+            del arguments[i:i + 2]
+        i = arguments.index("-b:v") + 2
+        arguments[i:i] = ["-maxrate", f"{kbps}k", "-bufsize", f"{2 * kbps}k"]
+        capped = _FFmpegPass(final.name, arguments)
+        if os.path.exists(self.output_path):
+            os.remove(self.output_path)
+        self.progress = 0.0
+        self._run_pass(ffmpeg, _FFmpegPass(
+            capped.name, _with_bitrate(capped.arguments, kbps)))
+        return capped
+
+    def _run_pass(self, ffmpeg: str, p: _FFmpegPass) -> None:
+        self.user_state = p.name
+        cmd = [ffmpeg] + p.arguments
+        # Own process group so cancel kills ffmpeg and any child it
+        # spawned, matching run_cancellable.
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            text=True, bufsize=1, env=system_env(),
+            start_new_session=True,
+        )
+        lower_priority(proc)
+        self._proc = proc
+        last_lines = []
+        self._recent_lines = last_lines
+        try:
+            for line in proc.stderr:
+                if self.cancel_requested:
+                    _kill_group(proc)
+                    proc.wait()
+                    return
+                last_lines.append(line.rstrip())
+                if len(last_lines) > 40:
+                    last_lines.pop(0)
+                self._parse_output(last_lines[-1])
+            proc.wait()
+        except Exception:
+            _kill_group(proc)
+            proc.wait()
+            raise
+        finally:
+            # for-loop over proc.stderr can exit without closing it
+            # (cancel path); reclaim the fd promptly instead of at GC.
+            if proc.stderr and not proc.stderr.closed:
+                proc.stderr.close()
+
+        if proc.returncode != 0 and not self.cancel_requested:
+            # Before the friendly wording: _run_sized recognises this failure
+            # by its own words, and a translation of it would hide it.
+            for line in last_lines:
+                if any(marker in line for marker in _TWO_PASS_GAVE_UP):
+                    raise RuntimeError(f"ffmpeg error: {line.strip()}")
+            friendly = self._friendly_error()
+            if friendly:
+                raise RuntimeError(friendly)
+            # The line that says why, when there is one, rather than the
+            # last ten lines of an encoder's closing statistics.
+            reasons = [l for l in last_lines
+                       if "Error" in l and not _METADATA_LINE_RE.match(l)]
+            if reasons:
+                raise RuntimeError(f"ffmpeg error: {reasons[0].strip()}")
+            err = "\n".join(last_lines[-10:])
+            raise RuntimeError(f"ffmpeg exited with code {proc.returncode}: {err}")
+
+    def _hold_target_size(self, ffmpeg: str, final: _FFmpegPass,
+                          kbps: int) -> None:
+        """Measure a target-size encode, and correct it while it is over.
+
+        A bitrate is a request, not a guarantee. x264 lands within a few
+        percent of it on ordinary footage and well over it on film grain,
+        confetti or noise, where it would rather miss the size than destroy
+        the picture. The file being "about 25 MB" was the whole point of the
+        conversion, so it is weighed here instead of assumed.
+
+        The correction is the final pass again at a lower bitrate, scaled by
+        how far over the last one landed. The analysis pass is not repeated:
+        its statistics describe the footage, not the budget, and x264 and x265
+        both accept a different rate on the second pass.
+
+        Raises OverTargetSize when the file is still over at the end, which
+        keeps it on disk and says so, rather than reporting a success the
+        user finds out about when the upload is refused.
+        """
+        limit_mb = self.preset.get_setting_float("target_size_mb", 0.0)
+        if limit_mb <= 0:
+            return
+        limit = limit_mb * 1e6
+
+        size = 0
+        for attempt in range(_SIZE_CORRECTIONS + 1):
+            if self.cancel_requested:
+                return
+            try:
+                size = os.path.getsize(self.output_path)
+            except OSError:
+                return
+            if size <= limit:
+                return
+            if attempt == _SIZE_CORRECTIONS or kbps <= _SIZE_CORRECTION_FLOOR_KBPS:
+                break
+            # The audio and the container cost what they cost; only the
+            # picture can give way. Scaling the video rate by the whole
+            # file's excess therefore undershoots a little, which is the
+            # side to err on, and 3% more keeps a near miss from needing a
+            # third encode.
+            kbps = max(_SIZE_CORRECTION_FLOOR_KBPS,
+                       int(kbps * limit / size * 0.97))
+            os.remove(self.output_path)
+            self.progress = 0.0
+            final = self._run_sized(ffmpeg, final, kbps)
+
+        raise OverTargetSize(
+            f"this video cannot be made as small as {limit_mb:g} MB at its "
+            f"resolution: the smallest it gets is {size / 1e6:.1f} MB, and "
+            f"that file was kept. Choose a lower resolution to go further.")
+
     def _friendly_error(self) -> str:
         """Turn the last lines of ffmpeg's stderr into a message that says what
         is actually wrong, or "" if we don't recognise the failure.
@@ -1179,7 +1474,9 @@ class FFmpegJob(ConversionJob):
         file x.mp3", which tells the user nothing — the useful line, "Output
         file does not contain any stream", came earlier.
         """
-        lines = getattr(self, "_recent_lines", None) or []
+        # The last ten lines only. The buffer is longer now, and a decode
+        # warning forty lines back is not what ended the run.
+        lines = (getattr(self, "_recent_lines", None) or [])[-10:]
         out_type = self.output_type
         kind = "audio" if out_type in _AUDIO_ONLY_OUTPUTS else "video"
         in_ext = os.path.splitext(self.input_path)[1].lstrip(".").upper() or "media"
@@ -1204,11 +1501,23 @@ class FFmpegJob(ConversionJob):
                 self.progress = min(current / self._duration_seconds, 0.99)
                 return
 
-        # Error detection (same logic as original, stripping file names to avoid false positives)
+        # Only the lines that cannot mean anything else stop the run early.
+        # File names are stripped first so a path cannot trip them.
+        #
+        # "Error" anywhere in a line used to be one of them, and it is not a
+        # verdict: ffmpeg prints the input's tags, so a song called "Trial and
+        # Error" failed its own conversion, and it reports every frame it had
+        # to skip in a slightly damaged file that it then converts perfectly
+        # well. Whether the run failed is what the exit code is for, and
+        # _run_pass reads it.
         clean = line.replace(self.input_path, "").replace(self.output_path, "")
+        if _METADATA_LINE_RE.match(clean):
+            return
+        # Not fatal, but not nothing either: a file cut short converts as far
+        # as it goes and ffmpeg exits 0. The result is worth having and is not
+        # a replacement for the original, so a preset that deletes or archives
+        # the input must not do it after a run that complained.
+        if "Error" in clean or "partial file" in clean:
+            self._keep_original = True
         if any(k in clean for k in ("Exiting.", "Unsupported dimensions", "No such file or directory")):
-            raise RuntimeError(self._friendly_error() or f"ffmpeg error: {line}")
-        if "Error" in clean:
-            if clean.startswith("Error while decoding stream") and "Invalid data found" in clean:
-                return  # Normal for transport streams
             raise RuntimeError(self._friendly_error() or f"ffmpeg error: {line}")
