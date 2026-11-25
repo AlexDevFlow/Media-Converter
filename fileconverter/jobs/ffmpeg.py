@@ -503,6 +503,14 @@ def _kill_group(proc) -> None:
 _SIZE_CORRECTIONS = 3
 _SIZE_CORRECTION_FLOOR_KBPS = 16
 
+# The first encode aims a little under the bitrate the size works out to.
+# x264 lands within about a percent of what it is asked, on either side, and
+# the check afterwards is strict: aimed exactly, half of all encodes came out
+# a few kilobytes over (8.006 MB for 8, 3.002 for 3) and paid for a whole
+# second pass to lose them. Two percent of bitrate is not visible; an encode
+# that takes half as long again is.
+_SIZE_FIRST_AIM = 0.98
+
 # What x264 and x265 say when a two-pass encode cannot meet its bitrate at any
 # quantiser: the footage needs more bits than the budget holds, even at the
 # coarsest setting. Seen on grain, confetti and noise at small targets.
@@ -1319,6 +1327,9 @@ class FFmpegJob(ConversionJob):
                     return
                 self._run_pass(ffmpeg, p)
             if sized and not self.cancel_requested:
+                if self.preset.get_setting_float("target_size_mb", 0.0) > 0:
+                    kbps = max(_SIZE_CORRECTION_FLOOR_KBPS,
+                               int(kbps * _SIZE_FIRST_AIM))
                 final = self._run_sized(ffmpeg, passes[-1], kbps)
                 self._hold_target_size(ffmpeg, final, kbps)
         finally:
@@ -1382,6 +1393,10 @@ class FFmpegJob(ConversionJob):
         )
         lower_priority(proc)
         self._proc = proc
+        # A cancel that arrived while the process was being started found
+        # nothing to stop. It is stopped here instead of at its first line.
+        if self.cancel_requested:
+            _kill_group(proc)
         last_lines = []
         self._recent_lines = last_lines
         try:

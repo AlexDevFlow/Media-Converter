@@ -253,9 +253,13 @@ class ImageMagickJob(ConversionJob):
         from fileconverter.jobs.ffmpeg import FFmpegJob, jp2_quality_to_qv
         ffmpeg = FFmpegJob._find_ffmpeg()
         quality = self.preset.get_setting_int("image_quality", 85)
-        result = run_cancellable(
-            [ffmpeg, "-y", "-i", png_path, "-c:v", "jpeg2000", "-format", "jp2",
-             "-q:v", str(jp2_quality_to_qv(quality)), out_path], self, timeout=300)
+        # ffmpeg's image writer expands %d in the name too, and this call
+        # overwrites: "100%done.jp2" became "1001one.jp2", on top of whatever
+        # was already called that.
+        with _WritablePath(out_path) as writable:
+            result = run_cancellable(
+                [ffmpeg, "-y", "-i", png_path, "-c:v", "jpeg2000", "-format", "jp2",
+                 "-q:v", str(jp2_quality_to_qv(quality)), writable], self, timeout=300)
         if result.returncode != 0:
             raise RuntimeError(f"ffmpeg error (JP2): {result.stderr[-400:]}")
 

@@ -200,7 +200,7 @@ def test_a_result_over_the_target_is_encoded_again_until_it_fits(tmp_path, detai
     assert os.path.getsize(job.output_path) <= 0.3 * 1e6
     assert len(runs) >= 3, "the second pass was never repeated"
     rates = [a[a.index("-b:v") + 1] for a in runs[1:]]
-    assert rates[0] == "1600k" and rates[-1] != "1600k"
+    assert rates[0] == "1568k" and rates[-1] != rates[0]     # 2% under, then lower
     assert not [f for f in os.listdir(tmp_path) if f.startswith(".fileconverter-")]
 
 
@@ -255,8 +255,8 @@ def test_two_pass_giving_up_falls_back_to_a_capped_single_pass(tmp_path, detaile
     fcutil.assert_done(job)
     capped = runs[-1]
     assert "-pass" not in capped and "-passlogfile" not in capped
-    assert capped[capped.index("-maxrate") + 1] == "300k"
-    assert capped[capped.index("-bufsize") + 1] == "600k"
+    assert capped[capped.index("-maxrate") + 1] == "294k"     # 2% under 300
+    assert capped[capped.index("-bufsize") + 1] == "588k"
     assert not [f for f in os.listdir(tmp_path) if f.startswith(".fileconverter-")]
 
 
@@ -1213,16 +1213,20 @@ def test_cancel_stops_an_encoder_that_has_gone_quiet(tmp_path, sample_video):
     job.prepare()
     # Stand in for a hung ffmpeg: a process that holds stderr open and is silent.
     job._find_ffmpeg = lambda: sys.executable
-    job._passes = [ff._FFmpegPass("Conversion", ["-c", "import time; time.sleep(120)"])]
-    worker = threading.Thread(target=job.run)
-    started = time.time()
+    job._passes = [ff._FFmpegPass("Conversion", ["-c", "import time; time.sleep(30)"])]
+    worker = threading.Thread(target=job.run, daemon=True)
     worker.start()
-    time.sleep(1.0)
+    deadline = time.time() + 10           # wait for the process, not for a guess
+    while getattr(job, "_proc", None) is None and time.time() < deadline:
+        time.sleep(0.02)
+    assert getattr(job, "_proc", None) is not None, "the stand-in never started"
+    cancelled_at = time.time()
     job.request_cancel()
     worker.join(timeout=15)
     assert not worker.is_alive(), "cancel did not reach the silent process"
-    assert time.time() - started < 20
+    assert time.time() - cancelled_at < 10
     assert job.state == ConversionState.FAILED
+    assert job.error_message == "Cancelled"
 
 
 def test_an_ffprobe_that_cannot_report_rotation_still_reports_the_size(monkeypatch, tall_video):
@@ -1255,3 +1259,101 @@ def test_a_failed_hardware_attempt_does_not_protect_the_original_forever(tmp_pat
     fcutil.assert_done(job)
     assert job._hw_accel == "off", "this machine was expected to refuse that encoder"
     assert not os.path.exists(job.input_path)
+
+
+@needs_ffmpeg
+def test_the_first_encode_aims_a_little_under_so_it_is_usually_the_only_one(tmp_path, detailed_video):
+    """Aimed exactly, half of all encodes land a few kilobytes over and pay
+    for a whole second pass to lose them."""
+    src = tmp_path / "clip.mkv"
+    shutil.copy(detailed_video, src)
+    preset = compress.build_preset(level="balanced", target_mb=0.5, input_path=str(src))
+    planned = preset.get_setting_int("video_bitrate")
+    job = create_job(preset, str(src))
+    job.prepare()
+    runs = []
+    real = job._run_pass
+    job._run_pass = lambda ffmpeg, p: (runs.append(p.arguments), real(ffmpeg, p))[1]
+    job.run()
+    fcutil.assert_done(job)
+    assert os.path.getsize(job.output_path) <= 0.5e6
+    second = runs[1]
+    assert second[second.index("-b:v") + 1] == f"{int(planned * 0.98)}k"
+    assert len(runs) == 2, "a correction pass was needed on ordinary footage"
+
+
+# --- Found by reviewing the fixes a second time ------------------------------
+
+@needs_magick
+@needs_ffmpeg
+def test_a_gif_made_from_one_page_of_several_keeps_the_original(tmp_path):
+    """The inner job knew pages had been left out. The GIF job that ran it was
+    the one asked about the original, and it had not been told."""
+    src = tmp_path / "in" / "scan.tiff"
+    src.parent.mkdir()
+    made = subprocess.run([MAGICK, "-size", "64x64", "xc:red", "xc:green", str(src)],
+                          capture_output=True, text=True)
+    if made.returncode != 0 or not src.exists():
+        pytest.skip("this ImageMagick cannot write a multi-page tiff")
+    job = fcutil.run_conversion(tmp_path / "out", str(src), "gif", post_action="delete")
+    fcutil.assert_done(job)
+    assert os.path.exists(job.input_path)
+
+
+def test_cancelling_a_job_cancels_the_jobs_running_inside_it(tmp_path):
+    from fileconverter.jobs.base import ConversionJob
+
+    src = tmp_path / "a.txt"
+    src.write_text("x")
+    preset = ConversionPreset(name="X", output_type="gif", input_types=["txt"])
+    outer, inner, innermost = (ConversionJob(preset, str(src)) for _ in range(3))
+    inner.link_cancel(outer)
+    innermost.link_cancel(inner)
+    told = []
+    innermost.request_cancel = lambda: told.append("innermost")
+    outer.request_cancel()
+    assert told == ["innermost"]
+    assert inner.cancel_requested
+
+
+def test_a_cancel_during_start_up_still_stops_the_process(tmp_path, sample_video, monkeypatch):
+    """Between the check before a pass and the process being recorded there
+    was nothing for a cancel to stop, and a silent process then never was."""
+    import time
+
+    preset = ConversionPreset(name="X", output_type="mp4", input_types=["mp4"],
+                              output_template="(p)(f)-startup")
+    job = ff.FFmpegJob(preset, sample_video)
+    job.prepare()
+    job._find_ffmpeg = lambda: sys.executable
+    job._passes = [ff._FFmpegPass("Conversion", ["-c", "import time; time.sleep(30)"])]
+    monkeypatch.setattr(ff, "lower_priority", lambda proc: job.request_cancel())
+    started = time.time()
+    job.run()
+    assert time.time() - started < 10
+    assert job.state == ConversionState.FAILED and job.error_message == "Cancelled"
+
+
+def test_a_compress_preset_saved_before_the_marker_gains_it(isolated_home):
+    from fileconverter import config
+
+    settings = config.load_settings()
+    for preset in settings.presets:
+        if preset.name.startswith("Compress/"):
+            preset.settings.pop("must_be_smaller")
+            preset.settings["video_quality"] = 11          # the user's own choice
+    config.save_settings(settings)
+    reloaded = {p.name: p for p in config.load_settings().presets}
+    for level in ("Light", "Balanced", "Strong"):
+        assert reloaded[f"Compress/{level}"].get_setting_bool("must_be_smaller")
+        assert reloaded[f"Compress/{level}"].get_setting_int("video_quality") == 11
+
+
+@needs_ffmpeg
+def test_jp2_through_ffmpeg_keeps_a_percent_sign_in_the_name(tmp_path, sample_image, monkeypatch):
+    monkeypatch.setattr(im, "magick_write_formats", lambda: set())
+    job = fcutil.run_conversion(tmp_path / "out", sample_image, "jp2",
+                                dest_name="100%done.png")
+    fcutil.assert_done(job)
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == [
+        "100%done.jp2", "100%done.png"]

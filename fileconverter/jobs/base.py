@@ -42,6 +42,9 @@ class ConversionJob:
         self.user_state: str = _("Preparing...")
         self._cancel_requested = False
         self._cancel_parent: ConversionJob | None = None
+        # Internal jobs linked to this one with link_cancel (the two steps of
+        # a GIF, the PDF a document is rendered through).
+        self._children: list[ConversionJob] = []
         self._lock = threading.Lock()
 
     @property
@@ -67,10 +70,22 @@ class ConversionJob:
 
     def request_cancel(self) -> None:
         self._cancel_requested = True
+        # Told directly, not left to notice: an inner ffmpeg job stops its
+        # encoder in request_cancel, and a parent that only set its own flag
+        # left a silent one running.
+        for child in list(self._children):
+            child.request_cancel()
+
+    def _must_keep_original(self) -> bool:
+        """Whether this job, or one it ran inside itself, said the original is
+        still the only complete copy (pages left out, an input read in part)."""
+        return bool(getattr(self, "_keep_original", False)
+                    or any(c._must_keep_original() for c in self._children))
 
     def link_cancel(self, parent: ConversionJob) -> None:
         """Make this (internal) job cancel together with the user-facing one."""
         self._cancel_parent = parent
+        parent._children.append(self)
 
     def prepare(self) -> None:
         """Generate output paths and validate.
@@ -271,7 +286,7 @@ class ConversionJob:
         # A job can say the original is still the only complete copy: frames
         # or pages that were left out, an input that could only be read in
         # part. The conversion stands, the original stays.
-        if getattr(self, "_keep_original", False):
+        if self._must_keep_original():
             action = "none"
         if action == "delete":
             try:

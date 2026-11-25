@@ -208,6 +208,13 @@ def load_settings() -> Settings:
                 if d.name not in existing:
                     settings.presets.append(d)
                     changed = True
+                elif (d.get_setting_bool("must_be_smaller", False)
+                      and "must_be_smaller" not in existing[d.name].settings):
+                    # A Compress preset saved before the marker existed keeps
+                    # every setting the user gave it and gains the one thing
+                    # it could not have had.
+                    existing[d.name].settings["must_be_smaller"] = True
+                    changed = True
                 elif settings.version < CURRENT_VERSION:
                     # Union input_types so older configs gain newly supported inputs.
                     user_p = existing[d.name]
