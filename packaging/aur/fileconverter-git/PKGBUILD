@@ -1,4 +1,4 @@
-# Maintainer: AlexDevFlow <tryshalessandro@gmail.com>
+# Maintainer: AlexDevFlow <107987666+AlexDevFlow@users.noreply.github.com>
 # Contributor: cypress-exe
 #
 # Bleeding-edge package: builds from `main` and self-versions on the user's
@@ -6,7 +6,7 @@
 # latest commit — no per-commit push needed. For tagged releases use
 # `fileconverter`.
 pkgname=fileconverter-git
-pkgver=1.4.0
+pkgver=1.5.0
 pkgrel=1
 pkgdesc="Right-click file conversion for your Linux file manager (ffmpeg / ImageMagick / LibreOffice) — git build"
 arch=('any')
@@ -36,8 +36,15 @@ sha256sums=('SKIP')
 pkgver() {
   cd "$pkgname"
   # Prefer the last tag (v1.4.0 → 1.4.0.rNN.gSHA); fall back to a commit count.
-  git describe --long --tags 2>/dev/null | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' \
-    || printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+  # Asked first and piped second: in `git describe | sed || printf` the status
+  # is sed's, which never fails, so the fallback could not run and a checkout
+  # with no reachable tag got an empty pkgver.
+  local described
+  if described="$(git describe --long --tags 2>/dev/null)"; then
+    printf '%s' "$described" | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+  else
+    printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+  fi
 }
 
 build() {

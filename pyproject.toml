@@ -1,5 +1,8 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+# 77 is the first setuptools that reads `license` as an SPDX string. With an
+# older one a non-isolated build (which is how the AUR packages build) stops
+# at "project.license must be valid".
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]

@@ -25,7 +25,7 @@ except ImportError:
     pass
 
 # Config paths
-_CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "fileconverter"
+_CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "fileconverter"
 _CONFIG_FILE = _CONFIG_DIR / "settings.yaml"
 
 # These are written by the installer to help find the binary
@@ -40,7 +40,9 @@ def _load_presets():
         if _CONFIG_FILE.exists():
             with open(_CONFIG_FILE, "r") as f:
                 data = yaml.safe_load(f) or {}
-            return data.get("presets", [])
+            # Only mappings: this file is read raw, and an entry that is a
+            # bare string would raise in every function that looks at it.
+            return [p for p in (data.get("presets") or []) if isinstance(p, dict)]
     except Exception as e:
         log.error(f"Failed to load presets: {e}")
     return []
@@ -48,7 +50,15 @@ def _load_presets():
 
 def _preset_accepts_all(preset_data, extensions):
     """Check if a preset supports all the given extensions."""
-    input_types = set(preset_data.get("input_types", []))
+    # Read straight from the YAML, so nothing has been tidied yet: one preset
+    # with `input_types:` left empty, or an entry that is not a mapping at all,
+    # raised here and took the whole menu with it, for every file.
+    if not isinstance(preset_data, dict):
+        return False
+    declared = preset_data.get("input_types") or []
+    if not isinstance(declared, (list, tuple)):
+        return False
+    input_types = {str(e).lower().lstrip(".") for e in declared}
     return all(ext in input_types for ext in extensions)
 
 
@@ -133,7 +143,7 @@ def _compressible(presets, extensions) -> bool:
     for preset in presets:
         if not str(preset.get("name", "")).startswith("Compress/"):
             continue
-        accepted = {str(e).lower().lstrip(".") for e in preset.get("input_types", [])}
+        accepted = {str(e).lower().lstrip(".") for e in (preset.get("input_types") or [])}
         if extensions <= accepted:
             return True
     return False

@@ -1,11 +1,11 @@
-# Maintainer: AlexDevFlow <tryshalessandro@gmail.com>
+# Maintainer: AlexDevFlow <107987666+AlexDevFlow@users.noreply.github.com>
 # Contributor: cypress-exe
 #
 # Stable package: tracks tagged GitHub releases. The tag-triggered release
 # workflow (.github/workflows/release.yml) sets `pkgver` and pushes this to
 # the AUR automatically. For the bleeding edge see `fileconverter-git`.
 pkgname=fileconverter
-pkgver=1.4.0
+pkgver=1.5.0
 pkgrel=1
 pkgdesc="Right-click file conversion for your Linux file manager (ffmpeg / ImageMagick / LibreOffice)"
 arch=('any')

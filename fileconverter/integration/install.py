@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -270,8 +271,8 @@ exec "{installed}" --pick "$@"
 
     launcher = local_bin / "fileconverter"
     launcher.write_text(f"""#!/bin/sh
-export PYTHONPATH="{project_root}:$PYTHONPATH"
-exec {python} -m fileconverter "$@"
+export PYTHONPATH={shlex.quote(project_root)}":$PYTHONPATH"
+exec {shlex.quote(python)} -m fileconverter "$@"
 """)
     launcher.chmod(0o755)
     _print(f"  [OK] Launcher: {launcher}", "green")
@@ -280,8 +281,8 @@ exec {python} -m fileconverter "$@"
     # fileconverter.ui.picker (not preset_picker) — it falls back to tkinter
     # when GTK is missing, instead of crashing (GH #5).
     picker.write_text(f"""#!/bin/sh
-export PYTHONPATH="{project_root}:$PYTHONPATH"
-exec {python} -m fileconverter.ui.picker "$@"
+export PYTHONPATH={shlex.quote(project_root)}":$PYTHONPATH"
+exec {shlex.quote(python)} -m fileconverter.ui.picker "$@"
 """)
     picker.chmod(0o755)
     _print(f"  [OK] Picker: {picker}", "green")
@@ -314,10 +315,32 @@ def _menu_safe(presets) -> list:
 
     safe, rejected = [], []
     for p in presets:
-        (safe if sanitise_name(p.name) == p.name else rejected).append(p)
+        ok = sanitise_name(p.name) == p.name and not (set(p.name) & _EXEC_UNSAFE)
+        (safe if ok else rejected).append(p)
     for p in rejected:
-        _print(f"  [SKIP] preset name has control characters: {p.name!r}", "yellow")
+        _print(f"  [SKIP] preset name cannot be written to a menu file: {p.name!r}",
+               "yellow")
     return safe
+
+
+# Characters that end, or reach out of, the double-quoted argument a preset
+# name is written into on an Exec= line. Control characters were already
+# refused; these were not, and a shared preset called
+#     a"; touch ~/pwned; "
+# produced a menu entry that runs that command when clicked: Dolphin hands any
+# Exec line with shell metacharacters to /bin/sh. The presets stay usable from
+# the picker and the command line, they are only left out of these two menus.
+_EXEC_UNSAFE = frozenset('"`$\\')
+
+
+def _exec_arg(name: str) -> str:
+    """A preset name as it must be written inside "..." on an Exec= line.
+
+    A percent sign is a field code there (%F is the selected files), and the
+    desktop-entry way to write a literal one is to double it. "Scale 25%" is
+    a perfectly good preset name.
+    """
+    return name.replace("%", "%%")
 
 
 def _flat_menu_presets(settings) -> list:
@@ -380,7 +403,7 @@ def _install_nemo_actions() -> bool:
         action_file.write_text(f"""[Nemo Action]
 Name=File Converter: {preset.menu_label}
 Comment=Convert to {preset.output_type.upper()}
-Exec="{fc}" --conversion-preset "{preset.name}" %F
+Exec="{fc}" --conversion-preset "{_exec_arg(preset.name)}" %F
 Selection=Any
 Extensions={mimetypes};
 """)
@@ -534,7 +557,7 @@ def _install_dolphin_service_menu() -> bool:
             lines += [
                 f"[Desktop Action action{i}]",
                 f"Name={preset.menu_label}",
-                f'Exec="{fc}" --conversion-preset "{preset.name}" %F',
+                f'Exec="{fc}" --conversion-preset "{_exec_arg(preset.name)}" %F',
                 "",
             ]
 
