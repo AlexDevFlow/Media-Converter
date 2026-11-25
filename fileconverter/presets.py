@@ -29,6 +29,9 @@ def sanitise_name(name: str) -> str:
 # bare "same" sitting between "rtf" and "tga" reads as a format nobody knows.
 SAME_AS_INPUT = "same as input"
 
+# What a preset may do with the original once the conversion is done.
+POST_ACTIONS = ("none", "archive", "delete")
+
 # Extensions with no builder of their own, mapped to the one that writes them.
 # Without this, compressing a .jpeg or a .tif would look for a "_build_jpeg".
 _SAME_ALIASES = {
@@ -160,11 +163,22 @@ class ConversionPreset:
         template = data.get("output_template")
         if not isinstance(template, str) or not template:
             template = "(p)(f)"
+        # Every setting is a number, a string or a switch. Anything nested is
+        # not one of ours, and a shared file can use YAML aliases to make ten
+        # lines unfold into megabytes that would then be saved on every write.
+        settings = {str(k): v for k, v in settings.items()
+                    if v is None or isinstance(v, (str, int, float, bool))}
+        # An unknown action must not be kept as written: "delete" is one of
+        # the three, and a typo beside it should never be read as it.
+        post_action = data.get("input_post_action", "none")
+        if post_action not in POST_ACTIONS:
+            post_action = "none"
         return cls(
             name=sanitise_name(data["name"]),
             output_type=str(data["output_type"]),
-            input_types=[str(e).lower().lstrip(".") for e in input_types],
-            input_post_action=data.get("input_post_action", "none"),
+            input_types=[str(e).lower().lstrip(".") for e in input_types
+                         if isinstance(e, (str, int))],
+            input_post_action=post_action,
             output_template=template,
             settings=settings,
         )

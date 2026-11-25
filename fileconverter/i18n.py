@@ -148,7 +148,11 @@ def init(lang: str | None = None) -> None:
     """
     global _translator
     if lang in (None, "", "auto"):
-        _translator = _make_translator(None)
+        # Through detect_system_language, not gettext's own lookup: gettext
+        # wants es_MX or es and only es_ES ships, so a Mexican, Austrian or
+        # Canadian French system got English while the settings window said
+        # "System default (Español)". None still means "let gettext try".
+        _translator = _make_translator(detect_system_language())
     else:
         _translator = _make_translator(lang)
 

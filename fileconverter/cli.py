@@ -75,6 +75,10 @@ def _parse_args() -> argparse.Namespace:
                     help="Set up context menu integration and dependencies")
     p.add_argument("--uninstall", action="store_true",
                     help="Remove all File Converter integration files")
+    p.add_argument("--no-gui", dest="no_gui", action="store_true",
+                    help="Convert without opening the progress window: results "
+                         "and errors are printed, and the exit code is non-zero "
+                         "if anything failed. Also FILECONVERTER_NO_GUI=1.")
     p.add_argument("--verbose", action="store_true",
                     help="Show verbose output")
     p.add_argument("--self-check", dest="self_check", action="store_true",
@@ -117,6 +121,7 @@ _LAZY_MODULES = (
     "fileconverter.ui.settings_window_tk",
     "fileconverter.ui.compress_window",
     "fileconverter.ui.compress_window_tk",
+    "fileconverter.ui.compress_window_osa",
 )
 
 
@@ -199,6 +204,32 @@ def _import_presets(path: str) -> None:
         print(_("Already identical: {count}").format(count=len(unchanged)))
     if not added and not updated:
         print(_("Nothing to import — those presets are already in your settings."))
+        return
+    # Said out loud, because nothing else would: the menu shows a name, and a
+    # "To Png" that deletes the original looks exactly like one that does not.
+    from fileconverter.config import load_settings, presets_worth_a_warning
+    changed = set(added) | set(updated)
+    moves, custom = presets_worth_a_warning(
+        [p for p in load_settings().presets if p.name in changed])
+    if moves:
+        print("Note: after converting, these delete or archive the original "
+              "file: " + _summarise_names(moves), file=sys.stderr)
+    if custom:
+        print("Note: these run a custom ffmpeg command: "
+              + _summarise_names(custom), file=sys.stderr)
+    # The menus are built from the presets, so new ones are not there to click
+    # until they are rebuilt. The settings windows do this after every save.
+    try:
+        if sys.platform == "darwin":
+            from fileconverter.integration import macos
+            # Only where the Finder integration exists: refreshing builds it.
+            if (macos.LOCAL_BIN / "fileconverter").exists():
+                macos.refresh_services(quiet=True)
+        else:
+            from fileconverter.integration.install import refresh_menus
+            refresh_menus()
+    except Exception:                         # noqa: BLE001 - best effort
+        pass
 
 
 def _collect_files(args: argparse.Namespace) -> list[str]:
@@ -292,11 +323,14 @@ def main() -> None:
         return
 
     # --export-presets / --import-presets
-    if args.export_presets:
-        _export_presets(args.export_presets)
-        return
+    # Both may be given, and then both happen, import first: "merge this
+    # file, then write out what I now have". Stopping after the export used to
+    # leave the import undone with exit code 0.
     if args.import_presets:
         _import_presets(args.import_presets)
+    if args.export_presets:
+        _export_presets(args.export_presets)
+    if args.import_presets or args.export_presets:
         return
 
     # --install
@@ -350,7 +384,8 @@ def main() -> None:
         return
 
     # No arguments at all → first-run check, then show help or run install
-    if not args.preset_name and not args.files:
+    if not (args.preset_name or args.preset_json or args.files
+            or args.input_files_list):
         from fileconverter.integration import is_installed
         if not is_installed():
             print(_("File Converter is not set up yet. Running setup..."))
@@ -453,6 +488,12 @@ def main() -> None:
                 for p, f in zip(per_file_presets, files)]
     else:
         jobs = [create_job(preset, f, hw_accel=hw_accel) for f in files]
+
+    # Asked for by name (#12): a script, a cron job or a terminal user who
+    # does not want a window appearing over their work.
+    if args.no_gui or os.environ.get("FILECONVERTER_NO_GUI", "") not in ("", "0"):
+        _run_headless(jobs, settings.max_simultaneous_conversions)   # exits 1 on failure
+        return
 
     from fileconverter.ui import UINotAvailable, run_with_progress_auto
     try:

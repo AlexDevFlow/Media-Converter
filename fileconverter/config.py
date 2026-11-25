@@ -3,6 +3,7 @@
 from __future__ import annotations
 import os
 import shutil
+import tempfile
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,7 +17,10 @@ from fileconverter.presets import ConversionPreset
 # being the 19 that starves a conversion behind any busy background task.
 DEFAULT_NICENESS = 10
 
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "fileconverter"
+# `or`, not a default: XDG_CONFIG_HOME set but empty means "unset" by the spec,
+# and read literally it put the settings in ./fileconverter of whatever folder
+# the command was run from.
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "fileconverter"
 CONFIG_FILE = CONFIG_DIR / "settings.yaml"
 
 # resources/ lives INSIDE the package so a pip install ships it too (outside,
@@ -83,7 +87,7 @@ class Settings:
         def _int(key, default, lo, hi):
             try:
                 return max(lo, min(hi, int(data.get(key, default))))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):   # .inf overflows
                 return default
 
         def _bool(key, default):
@@ -127,9 +131,15 @@ class Settings:
 
 def ensure_config() -> None:
     """Create config directory and copy default presets if settings.yaml doesn't exist."""
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    if not CONFIG_FILE.exists() and DEFAULT_PRESETS_FILE.exists():
-        shutil.copy2(DEFAULT_PRESETS_FILE, CONFIG_FILE)
+    # A config directory that cannot be written (owned by root, managed
+    # read-only by a dotfile tool) is not a reason to convert nothing: the
+    # bundled defaults are loaded from the package instead.
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        if not CONFIG_FILE.exists() and DEFAULT_PRESETS_FILE.exists():
+            shutil.copy2(DEFAULT_PRESETS_FILE, CONFIG_FILE)
+    except OSError:
+        pass
 
 
 def _load_default_settings() -> Settings | None:
@@ -155,7 +165,16 @@ def load_settings() -> Settings:
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r") as f:
-                data = yaml.safe_load(f) or {}
+                text = f.read()
+            # Empty is not "no settings", it is a file caught mid-write or cut
+            # short by a crash. Read as an empty mapping it was merged with the
+            # defaults and saved back, which replaced every preset the user
+            # had made with the stock list, for good.
+            if not text.strip():
+                raise ValueError("settings.yaml is empty")
+            data = yaml.safe_load(text)
+            if data is None:
+                data = {}             # comments only: a file with no settings
             if not isinstance(data, dict):
                 raise ValueError("settings.yaml is not a mapping")
         except (yaml.YAMLError, ValueError, OSError) as e:
@@ -164,6 +183,9 @@ def load_settings() -> Settings:
             # user, then fall back to bundled defaults.
             try:
                 backup = CONFIG_FILE.with_suffix(".yaml.bak")
+                if not CONFIG_FILE.read_text(errors="replace").strip():
+                    # Nothing worth keeping, and an older backup may be.
+                    raise OSError("empty")
                 shutil.copy2(CONFIG_FILE, backup)
                 print(f"fileconverter: settings.yaml unreadable ({e}); "
                       f"backed up to {backup}, using defaults", file=sys.stderr)
@@ -199,7 +221,12 @@ def load_settings() -> Settings:
                 changed = True
 
             if changed:
-                save_settings(settings)
+                try:
+                    save_settings(settings)
+                except OSError:
+                    # Read-only settings: the merge still applies to this
+                    # run, it just is not remembered.
+                    pass
         return settings
 
     defaults = _load_default_settings()
@@ -263,13 +290,34 @@ def read_preset_file(path) -> list[ConversionPreset]:
     for p in raw:
         if not isinstance(p, dict) or not p.get("name") or not p.get("output_type"):
             continue
+        # A name and a type are words. A number or a mapping in their place is
+        # a damaged file, and str() of it would become a menu entry.
+        if not isinstance(p["name"], str) or not isinstance(p["output_type"], str):
+            continue
         try:
-            presets.append(ConversionPreset.from_dict(p))
+            preset = ConversionPreset.from_dict(p)
         except (TypeError, ValueError, KeyError):
             continue
+        if not preset.name.strip():
+            continue          # nothing left once the control characters went
+        presets.append(preset)
     if not presets:
         raise ValueError(_("{path} contains no usable presets.").format(path=path))
     return presets
+
+
+def presets_worth_a_warning(presets) -> tuple[list[str], list[str]]:
+    """Names of the presets that do more than convert: (moves_original, custom).
+
+    The first delete or archive the file they are run on. The second pass an
+    ffmpeg command line of the author's choosing. Both are legitimate, and
+    both are things to know before clicking a preset someone else wrote.
+    """
+    moves = [p.name for p in presets if p.input_post_action in ("delete", "archive")]
+    custom = [p.name for p in presets
+              if p.get_setting_bool("enable_ffmpeg_custom_command", False)
+              and p.get_setting("ffmpeg_custom_command", "")]
+    return moves, custom
 
 
 def import_presets(path, settings: Settings | None = None):
@@ -326,5 +374,41 @@ def save_settings(settings: Settings) -> None:
         )
 
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    with open(CONFIG_FILE, "w") as f:
-        yaml.dump(settings.to_dict(), f, default_flow_style=False, sort_keys=False, allow_unicode=True)
+    _write_atomically(
+        CONFIG_FILE,
+        yaml.dump(settings.to_dict(), default_flow_style=False,
+                  sort_keys=False, allow_unicode=True))
+
+
+def _write_atomically(path: Path, text: str) -> None:
+    """Replace `path` with `text` so that no reader ever sees half of it.
+
+    Written beside the file and renamed over it. Opening the real file for
+    writing empties it first, and for the length of the write (tens of
+    milliseconds for a hundred presets) another File Converter starting up
+    reads an empty or cut-off file: two right-clicks in a row were enough.
+
+    A symlinked settings file (dotfile managers) is followed, so the link
+    stays a link and its target is what gets replaced.
+    """
+    target = Path(os.path.realpath(path))
+    try:
+        mode = target.stat().st_mode & 0o777
+    except OSError:
+        umask = os.umask(0)
+        os.umask(umask)
+        mode = 0o666 & ~umask
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".settings-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
