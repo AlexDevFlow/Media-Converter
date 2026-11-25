@@ -46,6 +46,24 @@ def isolated_home():
 
 
 @pytest.fixture(autouse=True)
+def english_messages():
+    """Every test reads its messages in English, whatever the machine speaks.
+
+    Several tests assert on the wording of an error, and the suite used to run
+    in the system language: on an Italian desktop "re-encoded" is
+    "ricodificato", and whether those tests passed depended on which other
+    test had happened to set a language before them. A test about translation
+    sets its own language inside the test, after this.
+    """
+    from fileconverter import i18n
+
+    saved = i18n._translator
+    i18n.init("en")
+    yield
+    i18n._translator = saved
+
+
+@pytest.fixture(autouse=True)
 def clean_config():
     """Each test starts from the shipped defaults.
 

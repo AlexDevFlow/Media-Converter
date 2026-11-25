@@ -28,21 +28,6 @@ needs_ffmpeg = pytest.mark.skipif(
     not (fcutil.HAS_FFMPEG and fcutil.HAS_FFPROBE), reason="ffmpeg + ffprobe required")
 
 
-@pytest.fixture(autouse=True)
-def english():
-    """These tests read messages, so they pin the language they read them in.
-
-    The suite otherwise runs in whatever language the machine is set to, and
-    "Strong" is "Forte" on an Italian one.
-    """
-    from fileconverter import i18n
-
-    saved = i18n._translator
-    i18n.init("en")
-    yield
-    i18n._translator = saved
-
-
 def _shipped(name):
     for preset in load_settings().presets:
         if preset.name == name:
@@ -1257,3 +1242,16 @@ def test_an_ffprobe_that_cannot_report_rotation_still_reports_the_size(monkeypat
     assert ff.probe_video_geometry(tall_video) == (1920, 1440, 0)
     assert asked == ["stream=width,height:stream_tags=rotate:stream_side_data=rotation",
                      "stream=width,height"]
+
+
+@needs_ffmpeg
+def test_a_failed_hardware_attempt_does_not_protect_the_original_forever(tmp_path, sample_video):
+    """The hardware attempt fails loudly, the software one replaces it and is
+    clean. A preset that deletes the original must then still delete it."""
+    job = fcutil.run_conversion(tmp_path / "out", sample_video, "mp4",
+                                hw_accel="vaapi" if sys.platform == "darwin" else "videotoolbox",
+                                post_action="delete",
+                                settings={"video_encoding_speed": "ultrafast"})
+    fcutil.assert_done(job)
+    assert job._hw_accel == "off", "this machine was expected to refuse that encoder"
+    assert not os.path.exists(job.input_path)
