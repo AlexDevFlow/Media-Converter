@@ -1357,3 +1357,30 @@ def test_jp2_through_ffmpeg_keeps_a_percent_sign_in_the_name(tmp_path, sample_im
     fcutil.assert_done(job)
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == [
         "100%done.jp2", "100%done.png"]
+
+
+@needs_ffmpeg
+@needs_magick
+@pytest.mark.parametrize("ext", ["png", "jpg", "tiff"])
+def test_a_still_picture_becomes_a_gif(tmp_path, ext):
+    """On ffmpeg 6 the fps filter lets nothing through for a one-frame input,
+    so the palette was never written and no still converted to GIF at all."""
+    src = tmp_path / "in" / f"pic.{ext}"
+    src.parent.mkdir()
+    subprocess.run([MAGICK, "-size", "64x48", "xc:blue", str(src)], check=True)
+    job = fcutil.run_conversion(tmp_path / "out", str(src), "gif")
+    fcutil.assert_done(job)
+    assert fcutil.image_dims(job.output_path) == (64, 48)
+
+
+@needs_ffmpeg
+def test_a_video_made_into_a_gif_still_gets_its_frame_rate(tmp_path, sample_video):
+    preset = ConversionPreset(name="X", output_type="gif", input_types=["mp4"],
+                              output_template="(p)(f)-rate",
+                              settings={"video_frames_per_second": 7})
+    job = ff.FFmpegJob(preset, sample_video)
+    job.prepare()
+    for one_pass in job._passes:
+        chain = one_pass.arguments[one_pass.arguments.index(
+            "-vf" if "-vf" in one_pass.arguments else "-lavfi") + 1]
+        assert "fps=7" in chain

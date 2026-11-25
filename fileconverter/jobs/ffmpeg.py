@@ -12,6 +12,7 @@ import sys
 import tempfile
 from dataclasses import dataclass
 
+from fileconverter.helpers import IMAGE_EXTENSIONS
 from fileconverter.i18n import _
 from fileconverter.integration import install_hint
 from fileconverter.jobs.base import ConversionJob
@@ -876,7 +877,14 @@ class FFmpegJob(ConversionJob):
         """Two-pass GIF with palette generation."""
         fps = self.preset.get_setting_int("video_frames_per_second", 10)
         tf = self._transform_args()
-        tf_fps = f"{tf},{f'fps={fps}'}" if tf else f"fps={fps}"
+        # A still picture has one frame and no rate to change. Asking `fps`
+        # for one anyway is not harmless: on ffmpeg 6 it lets no frame
+        # through at all, so no palette was written and every PNG, JPEG or
+        # TIFF converted to GIF failed with "Error opening input".
+        ext = os.path.splitext(self.input_path)[1].lower().lstrip(".")
+        steps = [tf] if tf else []
+        if ext not in IMAGE_EXTENSIONS:
+            steps.append(f"fps={fps}")
 
         # A private temp dir per job. The palette path used to be derived from
         # the input's BASENAME inside the shared temp dir, so two jobs
@@ -885,11 +893,12 @@ class FFmpegJob(ConversionJob):
         self._tmpdir = tempfile.mkdtemp(prefix="fileconverter-gif-")
         palette = os.path.join(self._tmpdir, "palette.png")
         # Pass 1: palette
-        args1 = base + ["-i", self.input_path, "-vf", f"{tf_fps},palettegen", palette]
+        args1 = base + ["-i", self.input_path,
+                        "-vf", ",".join(steps + ["palettegen"]), palette]
         self._passes.append(_FFmpegPass(_("Indexing colors"), args1))
         # Pass 2: gif
         args2 = base + ["-i", self.input_path, "-i", palette,
-                         "-lavfi", f"{tf_fps},paletteuse", self.output_path]
+                         "-lavfi", ",".join(steps + ["paletteuse"]), self.output_path]
         self._passes.append(_FFmpegPass("Conversion", args2, file_to_delete=palette))
 
     def _build_ico(self, base: list[str]) -> None:
