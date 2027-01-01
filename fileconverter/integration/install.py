@@ -665,19 +665,22 @@ def _ensure_config() -> None:
 
 # ── Nautilus-python availability ──
 
+_SYSTEM_ROOT = Path("/")
+
+
 def _has_nautilus_python() -> bool:
-    try:
-        import gi
-        gi.require_version("Nautilus", "4.0")
-        return True
-    except (ImportError, ValueError):
-        pass
-    try:
-        import gi
-        gi.require_version("Nautilus", "3.0")
-        return True
-    except (ImportError, ValueError):
-        return False
+    """Whether the add-on that loads Python extensions into Nautilus is there.
+
+    Looks for the add-on itself. Asking gi for the Nautilus typelib does not
+    answer this: the typelib comes with Nautilus, add-on or not, and it has to
+    be asked for by API version, so GNOME moving from 4.0 to 4.1 made this say
+    no on systems that had everything.
+    """
+    # The second pattern is Debian's and Ubuntu's lib/x86_64-linux-gnu/.
+    return any(
+        any(_SYSTEM_ROOT.glob(f"usr/{lib}/nautilus/extensions-*/libnautilus-python.so"))
+        for lib in ("lib*", "lib/*")
+    )
 
 
 # ── Main install flow ──
@@ -759,10 +762,12 @@ def run_install() -> None:
     nautilus_ok = False
     if shutil.which("nautilus"):
         _print("  Detected: Nautilus (GNOME/Ubuntu)", "bold")
-        if _has_nautilus_python():
-            nautilus_ok = _install_nautilus_extension()
-        else:
-            _print("  Skipped (install nautilus-python first, then re-run setup)", "yellow")
+        # Installed even without nautilus-python: nothing loads the file until
+        # the add-on is there, and then the menu works without another setup.
+        nautilus_ok = _install_nautilus_extension()
+        if not _has_nautilus_python():
+            _print("  The menu will appear once nautilus-python is installed (see above)",
+                   "yellow")
 
     if shutil.which("nemo"):
         _print("  Detected: Nemo (Cinnamon/Mint)", "bold")

@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import sys
 
+import pytest
+
 from fileconverter.helpers import mime_types_for_extensions
+from fileconverter.integration import install
 from fileconverter.jobs import proc
 from fileconverter.presets import ConversionPreset
 
@@ -206,3 +209,46 @@ def test_reinstall_removes_stale_service_menus(tmp_path, monkeypatch):
     groups = [f for f in service_dir.glob("fileconverter*.desktop")
               if "-zz-" not in f.name]
     assert len(groups) == 1
+
+
+# --- Nautilus: finding the add-on that loads our menu ------------------------
+
+@pytest.mark.parametrize("folder", [
+    "usr/lib/nautilus/extensions-4",                     # Arch
+    "usr/lib64/nautilus/extensions-4",                   # Fedora
+    "usr/lib/x86_64-linux-gnu/nautilus/extensions-4",    # Debian, Ubuntu 24.04
+    "usr/lib/x86_64-linux-gnu/nautilus/extensions-3.0",  # Ubuntu 22.04
+    "usr/lib/nautilus/extensions-5",                     # whatever comes next
+])
+def test_nautilus_python_is_found_wherever_the_distro_puts_it(
+        monkeypatch, tmp_path, folder):
+    """The check used to name Nautilus API versions, and GNOME moving to 4.1
+    made setup skip the menu on an up-to-date system."""
+    monkeypatch.setattr(install, "_SYSTEM_ROOT", tmp_path)
+    assert not install._has_nautilus_python()
+
+    (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / folder / "libnautilus-python.so").touch()
+    assert install._has_nautilus_python()
+
+
+@pytest.mark.parametrize("has_addon", [True, False])
+def test_nautilus_menu_is_installed_even_without_the_addon(
+        monkeypatch, tmp_path, capsys, has_addon):
+    """Without the add-on the file is simply never loaded, so writing it anyway
+    means the menu appears once the add-on is installed, with no second setup
+    run — and a wrong guess costs a hint instead of the menu."""
+    monkeypatch.setattr(install.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(install.shutil, "which",
+                        lambda name: "/usr/bin/nautilus" if name == "nautilus" else None)
+    monkeypatch.setattr(install, "_has_nautilus_python", lambda: has_addon)
+    for step in ("check_dependencies", "_ensure_config", "_create_launcher_script",
+                 "_save_binary_path", "_install_desktop_entry"):
+        monkeypatch.setattr(install, step, lambda: {})
+
+    install.run_install()
+
+    menu = (tmp_path / ".local" / "share" / "nautilus-python" / "extensions"
+            / "fileconverter_nautilus.py")
+    assert menu.exists()
+    assert ("[MISSING] Nautilus Python" in capsys.readouterr().out) is not has_addon
